@@ -14,6 +14,7 @@
 
   function renderPeaks() {
     const container = document.getElementById("peak-cards");
+    if (!container) return;
     const nf = new Intl.NumberFormat(currentLang === "tr" ? "tr-TR" : "en-US");
     container.innerHTML = "";
     peaks.forEach((p) => {
@@ -51,9 +52,13 @@
     document.querySelectorAll(".lang-switch button").forEach((btn) => {
       btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
     });
-    document.title = t("brand");
-    document.getElementById("form-status").textContent = "";
+    const titleKey = document.body.dataset.titleKey;
+    document.title = titleKey ? `${t(titleKey)} | ${t("brand")}` : t("brand");
+    const formStatus = document.getElementById("form-status");
+    if (formStatus) formStatus.textContent = "";
     renderPeaks();
+    // Page scripts (e.g. js/events.js) re-render on this event
+    document.dispatchEvent(new CustomEvent("langchange", { detail: { lang, t } }));
   }
 
   // Language buttons
@@ -68,26 +73,67 @@
     const open = links.classList.toggle("open");
     toggle.setAttribute("aria-expanded", String(open));
   });
+  // Dropdown submenus: click/tap to open, one at a time; hover also opens on desktop (CSS)
+  const subItems = links.querySelectorAll(".has-sub");
+  function closeSubs(except) {
+    subItems.forEach((li) => {
+      if (li === except) return;
+      li.classList.remove("open");
+      li.querySelector(".sub-toggle").setAttribute("aria-expanded", "false");
+    });
+  }
+  subItems.forEach((li) => {
+    const btn = li.querySelector(".sub-toggle");
+    btn.addEventListener("click", () => {
+      const open = li.classList.toggle("open");
+      btn.setAttribute("aria-expanded", String(open));
+      closeSubs(li);
+    });
+  });
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".has-sub")) closeSubs();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeSubs();
+  });
+
   links.querySelectorAll("a").forEach((a) =>
     a.addEventListener("click", () => {
       links.classList.remove("open");
       toggle.setAttribute("aria-expanded", "false");
+      closeSubs();
     })
   );
 
-  // Contact form (front-end only; connect to a backend or form service to actually send)
+  // Contact form: server.js saves the message (admin → Mesajlar) and e-mails it to the
+  // address under admin → İletişim Bilgileri
   const form = document.getElementById("contact-form");
   const status = document.getElementById("form-status");
-  form.addEventListener("submit", (e) => {
+  const setStatus = (key, kind) => { status.textContent = t(key); status.className = "form-status" + (kind ? " " + kind : ""); };
+  if (form) form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!form.checkValidity()) {
-      status.textContent = t("contact.invalid");
-      status.className = "form-status error";
-      return;
+    if (!form.checkValidity()) return setStatus("contact.invalid", "error");
+    if (location.protocol === "file:") return setStatus("contact.error", "error");
+    const btn = form.querySelector("button[type=submit]");
+    btn.disabled = true;
+    setStatus("contact.sending");
+    try {
+      const r = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: form.elements.name.value, email: form.elements.email.value,
+          message: form.elements.message.value, website: form.elements.website ? form.elements.website.value : ""
+        })
+      });
+      if (!r.ok) throw new Error(String(r.status));
+      setStatus("contact.success", "success");
+      form.reset();
+    } catch {
+      setStatus("contact.error", "error");
+    } finally {
+      btn.disabled = false;
     }
-    status.textContent = t("contact.success");
-    status.className = "form-status success";
-    form.reset();
   });
 
   document.getElementById("year").textContent = new Date().getFullYear();
