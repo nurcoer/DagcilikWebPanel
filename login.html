@@ -24,10 +24,10 @@
     <form class="login-card" id="login-form">
       <img src="img/logo.png" alt="" width="84" height="84" class="login-logo">
       <h1>Yönetici Girişi</h1>
-      <p class="login-sub">Faaliyetleri yönetmek için giriş yapın.</p>
+      <p class="login-sub">Yöneticiler ve panel erişimi verilen kurul üyeleri giriş yapabilir.</p>
       <label>
-        <span>Kullanıcı adı</span>
-        <input type="text" name="user" autocomplete="username" required autofocus>
+        <span>Kullanıcı adı veya e-posta</span>
+        <input type="text" name="user" autocomplete="username" maxlength="120" required autofocus>
       </label>
       <label>
         <span>Şifre</span>
@@ -36,44 +36,23 @@
       <button type="submit" class="btn">Giriş Yap</button>
       <p class="form-status" id="login-status" role="alert"></p>
     </form>
+
+    <!-- Second step: 6-digit code sent to the admin's e-mail -->
+    <form class="login-card" id="code-form" hidden novalidate>
+      <img src="img/logo.png" alt="" width="84" height="84" class="login-logo">
+      <h1>Giriş Kodu</h1>
+      <p class="login-sub" id="code-info"></p>
+      <label class="login-setup-code">
+        <span>6 haneli kod</span>
+        <input type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+      </label>
+      <button type="submit" class="btn">Doğrula</button>
+      <p class="form-status" id="code-status" role="alert"></p>
+      <p class="login-sub"><a href="login.html">← Baştan giriş yap</a></p>
+    </form>
+
   </main>
 
-  <script>
-    (function () {
-      const form = document.getElementById("login-form");
-      const status = document.getElementById("login-status");
-      const fail = (msg) => { status.textContent = msg; status.className = "form-status error"; };
-
-      if (location.protocol === "file:") {
-        fail("Giriş için sunucuyu başlatın: node server.js — ardından http://127.0.0.1:8080/login.html adresini açın.");
-        form.querySelector("button").disabled = true;
-        return;
-      }
-      // Already logged in → straight to the panel
-      fetch("/api/me").then((r) => { if (r.ok) location.replace("admin.html"); }).catch(() => {});
-
-      form.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!form.checkValidity()) return fail("Kullanıcı adı ve şifre gerekli.");
-        const btn = form.querySelector("button");
-        btn.disabled = true;
-        status.textContent = "";
-        try {
-          const r = await fetch("/api/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ user: form.user.value.trim(), password: form.password.value })
-          });
-          const data = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(data.error || "Giriş başarısız.");
-          location.replace("admin.html");
-        } catch (err) {
-          fail(err.message === "Failed to fetch" ? "Sunucuya ulaşılamadı." : err.message);
-          form.password.value = "";
-          btn.disabled = false;
-        }
-      });
-    })();
-  </script>
+  <script src="js/login.js"></script>
 </body>
 </html>

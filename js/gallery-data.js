@@ -124,5 +124,46 @@ const gallery = {
    "at": "2026-11-09T11:38:00.000Z",
    "by": "Ayşe D."
   }
+ ],
+ "51d9135c3a": [
+  {
+   "id": "6fe9e70e66",
+   "src": "img/galeri/51d9135c3a/6fe9e70e66.jpg",
+   "thumb": "img/galeri/51d9135c3a/6fe9e70e66-k.jpg",
+   "at": "2026-11-29T14:01:49.213Z",
+   "admin": true
+  }
+ ],
+ "0089d009ac": [
+  {
+   "id": "1e0075746f",
+   "src": "img/galeri/0089d009ac/1e0075746f.jpg",
+   "thumb": "img/galeri/0089d009ac/1e0075746f-k.jpg",
+   "at": "2026-11-29T15:25:00.000Z",
+   "by": "Derya"
+  },
+  {
+   "id": "500907e2b0",
+   "src": "img/galeri/0089d009ac/500907e2b0.jpg",
+   "thumb": "img/galeri/0089d009ac/500907e2b0-k.jpg",
+   "at": "2026-11-29T14:05:25.833Z",
+   "admin": true
+  }
+ ],
+ "e54a1cf9e8": [
+  {
+   "id": "61ca4610d8",
+   "src": "img/galeri/e54a1cf9e8/61ca4610d8.jpg",
+   "thumb": "img/galeri/e54a1cf9e8/61ca4610d8-k.jpg",
+   "at": "2026-11-29T19:48:47.688Z",
+   "admin": true
+  },
+  {
+   "id": "3feea56f5c",
+   "src": "img/galeri/e54a1cf9e8/3feea56f5c.jpg",
+   "thumb": "img/galeri/e54a1cf9e8/3feea56f5c-k.jpg",
+   "at": "2026-11-29T19:48:47.738Z",
+   "admin": true
+  }
  ]
 };

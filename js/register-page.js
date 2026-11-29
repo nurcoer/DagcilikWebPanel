@@ -44,6 +44,23 @@
     return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
   }
 
+  // Live check while typing: digits only; the error shows once 11 digits are in (or on leaving the field)
+  const tcInput = form.elements.tc;
+  const tcErr = $("tc-err");
+  function tcLive(final) {
+    const val = tcInput.value;
+    const bad = val.length > 0 && (val.length === 11 || final) && !tcValid(val);
+    tcInput.classList.toggle("invalid", bad);
+    tcInput.setAttribute("aria-invalid", bad ? "true" : "false");
+    tcErr.hidden = !bad;
+  }
+  tcInput.addEventListener("input", () => {
+    const digits = tcInput.value.replace(/\D/g, "").slice(0, 11);
+    if (digits !== tcInput.value) tcInput.value = digits;
+    tcLive(false);
+  });
+  tcInput.addEventListener("blur", () => tcLive(true));
+
   function message(titleKey, text) {
     $("reg-main").hidden = true;
     $("reg-message").hidden = false;
@@ -55,6 +72,8 @@
     $("r-title").textContent = ev ? L(ev.title) : t("reg.errNotFound");
     $("r-sub").textContent = ev ? fmtDate(ev.date) : "";
     if (ev) document.title = `${t("reg.pageTitle")} · ${L(ev.title)}`;
+    // cancelling one's own registration: until the activity day
+    $("reg-cancel").hidden = !ev || ev.date < todayStr() || location.protocol === "file:";
     if (done) return message("reg.successTitle", fill(t("reg.success"), { name: done.name, title: L(ev.title) }));
     if (blocked) return message("", t(blocked));
     $("reg-main").hidden = false;
@@ -109,6 +128,44 @@
     sum.querySelector(".s-left").textContent = ev.capacity ? `${left(ev)} / ${ev.capacity}` : t("reg.unlimited");
     sum.querySelector(".back-link").textContent = t("reg.back");
   }
+
+  // ---- Cancel own registration (phone + e-mail must match the same registration) ----
+  const cancelForm = $("cancel-form");
+  const cancelStatus = (msg, kind) => { $("cancel-status").textContent = msg; $("cancel-status").className = "form-status" + (kind ? " " + kind : ""); };
+  cancelForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const phone = cancelForm.phone.value.trim(), email = cancelForm.email.value.trim();
+    cancelForm.querySelectorAll(".invalid").forEach((x) => x.classList.remove("invalid"));
+    if (phone.replace(/\D/g, "").length < 10) { cancelForm.phone.classList.add("invalid"); return cancelStatus(t("reg.errPhone"), "error"); }
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email)) { cancelForm.email.classList.add("invalid"); return cancelStatus(t("reg.errEmail"), "error"); }
+    if (!confirm(t("reg.cancelConfirm"))) return;
+    const btn = cancelForm.querySelector("button");
+    btn.disabled = true;
+    cancelStatus(t("reg.sending"));
+    try {
+      const r = await fetch("/api/register/cancel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event: eventId, phone, email })
+      });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        const key = { notfound: "reg.cancelNotFound", past: "reg.cancelPast", fields: "reg.errFields" }[body.error];
+        throw new Error(key ? t(key) : r.status === 429 ? body.error : t("reg.errServer"));
+      }
+      cancelForm.reset();
+      cancelStatus(fill(t("reg.cancelDone"), { name: body.name }), "success");
+      // the place is free again: update the remaining places on this page
+      if (ev && ev.registered) ev.registered -= 1;
+      if (done) done = null;
+      blocked = check();
+      render();
+    } catch (err) {
+      cancelStatus(err.message === "Failed to fetch" ? t("reg.errServer") : err.message, "error");
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   document.addEventListener("langchange", (e) => {
     t = e.detail.t;

@@ -14,3 +14,8 @@ node_modules/
 # Admin account and data backups (server.js)
 data/
 js/*.tmp
+
+# Private notes, working material and files uploaded through the admin panel
+notlar/
+YardimciKlasorler/
+dosyalar/

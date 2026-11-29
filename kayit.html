@@ -11,27 +11,6 @@
 </head>
 <body data-title-key="reg.pageTitle">
   <header class="site-header">
-    <div class="topbar">
-      <div class="container topbar-inner">
-        <ul class="social" aria-label="Sosyal medya / Social media">
-          <li><a href="https://www.instagram.com/manisadagcilik/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>
-          </a></li>
-          <li><a href="https://www.facebook.com/manisaspildagcilik/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z" fill="currentColor"/></svg>
-          </a></li>
-          <li><a href="https://tdf.tr/tag/manisa/" target="_blank" rel="noopener" aria-label="Türkiye Dağcılık Federasyonu – Manisa" title="Türkiye Dağcılık Federasyonu – Manisa">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 20 L9 7 L13 14 L16 10 L22 20 Z" fill="currentColor"/><path d="M9 7 L10.8 10.3 L9 9.6 L7.4 10.1 Z" fill="#173F53"/></svg>
-            <span class="social-text">TDF</span>
-          </a></li>
-        </ul>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" data-lang="tr" aria-pressed="true">TR</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </div>
-      </div>
-    </div>
-
     <nav class="nav container">
       <a href="index.html" class="logo" aria-label="Dağcılık">
         <img src="img/logo.png" alt="" width="48" height="48">
@@ -49,6 +28,8 @@
             <li><a href="icerik.html?b=board" data-i18n="nav.board">Yönetim Kurulu</a></li>
             <li><a href="icerik.html?b=audit" data-i18n="nav.audit">Denetim Kurulu</a></li>
             <li><a href="icerik.html?b=technical" data-i18n="nav.technical">Teknik Birim</a></li>
+            <li><a href="icerik.html?b=license" data-i18n="nav.license">Lisans</a></li>
+            <li><a href="icerik.html?b=prelicense" data-i18n="nav.prelicense">Ön Lisans</a></li>
             <li><a href="icerik.html?b=kvkk" data-i18n="nav.kvkk">KVKK Aydınlatma Metni</a></li>
           </ul>
         </li>
@@ -85,11 +66,28 @@
         <li class="has-sub">
           <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.login">Giriş Yap</button>
           <ul class="submenu submenu-right">
+            <li><a href="kayitlarim.html" data-i18n="nav.myRegs">Kayıtlarım</a></li>
             <li><a href="login.html" data-i18n="nav.adminLogin">Yönetici Girişi</a></li>
             <li><a href="#" data-i18n="nav.signup">Üye Ol</a></li>
           </ul>
         </li>
       </ul>
+      <ul class="social" aria-label="Sosyal medya / Social media">
+        <li><a href="https://www.instagram.com/manisadagcilik/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>
+        </a></li>
+        <li><a href="https://www.facebook.com/manisaspildagcilik/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z" fill="currentColor"/></svg>
+        </a></li>
+        <li><a href="https://tdf.tr/tag/manisa/" target="_blank" rel="noopener" aria-label="Türkiye Dağcılık Federasyonu – Manisa" title="Türkiye Dağcılık Federasyonu – Manisa">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 20 L9 7 L13 14 L16 10 L22 20 Z" fill="currentColor"/><path d="M9 7 L10.8 10.3 L9 9.6 L7.4 10.1 Z" fill="#173F53"/></svg>
+          <span class="social-text">TDF</span>
+        </a></li>
+      </ul>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="tr" aria-pressed="true">TR</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </nav>
   </header>
 
@@ -124,7 +122,8 @@
           <div class="reg-row">
             <label class="reg-field" id="f-tc" hidden>
               <span><span data-i18n="reg.tc">T.C. Kimlik No</span> <b class="req">*</b><small class="opt"></small></span>
-              <input type="text" name="tc" inputmode="numeric" autocomplete="off" maxlength="11">
+              <input type="text" name="tc" inputmode="numeric" autocomplete="off" maxlength="11" pattern="[1-9][0-9]{10}" aria-describedby="tc-err">
+              <small class="field-err" id="tc-err" data-i18n="reg.errTc" hidden>Geçerli bir T.C. kimlik numarası yazın (11 hane).</small>
             </label>
             <label class="reg-field" id="f-license" hidden>
               <span><span data-i18n="reg.license">Lisans No</span> <b class="req">*</b><small class="opt"></small></span>
@@ -152,6 +151,27 @@
         <p id="r-msg"></p>
         <a class="btn btn-outline" href="faaliyetler.html" data-i18n="reg.back">← Faaliyetlere dön</a>
       </div>
+
+      <!-- Participant removes their own registration (phone + e-mail used when registering) -->
+      <details class="reg-card reg-cancel" id="reg-cancel" hidden>
+        <summary data-i18n="reg.cancelTitle">Kaydınızı iptal etmek mi istiyorsunuz?</summary>
+        <form id="cancel-form" novalidate>
+          <p class="hint" data-i18n="reg.cancelHint">Kayıt olurken yazdığınız telefon numarasını ve e-posta adresini girin; ikisi de kaydınızla eşleşirse katılımcı listesinden çıkarılırsınız ve yeriniz başka birine açılır.</p>
+          <div class="reg-row">
+            <label class="reg-field">
+              <span data-i18n="reg.phone">Telefon</span>
+              <input type="tel" name="phone" autocomplete="tel" maxlength="20" placeholder="05xx xxx xx xx" required>
+            </label>
+            <label class="reg-field">
+              <span data-i18n="reg.email">E-posta</span>
+              <input type="email" name="email" autocomplete="email" maxlength="120" required>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-outline reg-cancel-btn" data-i18n="reg.cancelSubmit">Kaydımı iptal et</button>
+          <p class="form-status" id="cancel-status" role="alert"></p>
+        </form>
+        <a class="my-link" href="kayitlarim.html" data-i18n="my.link">Tüm kayıtlarınızı görmek için: Kayıtlarım</a>
+      </details>
     </section>
   </main>
 

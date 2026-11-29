@@ -1,5 +1,5 @@
-// Faaliyet verileri. admin.html (node server.js) bu dosyayı yeniden yazar; elle düzenlenebilir.
-// Alanların açıklaması: js/events.js başı.
+// Yayındaki faaliyetler. admin.html (node server.js) bu dosyayı yeniden yazar; elle düzenlenebilir.
+// Yayında olmayanlar data/events-unpublished.json dosyasındadır. Alanların açıklaması: js/events.js başı.
 const events = [
   {
     "id": "0089d009ac",
@@ -625,53 +625,38 @@ const events = [
     "registered": 3
   },
   {
-    "id": "51d9135c3a",
+    "id": "e54a1cf9e8",
     "category": "mountaineering",
     "date": "2026-12-06",
     "deadline": "2026-12-04",
-    "image": "img/faaliyetler/ekran-goruntusu-2026-11-29-140606-mx1u6bm4.jpg",
+    "image": "img/faaliyetler/maninpageicon-mx28uv7j.jpg",
     "title": {
-      "tr": "t4est",
+      "tr": "test",
       "en": ""
     },
     "info": {
       "tr": "test",
       "en": ""
     },
-    "contact": "Mehmet Kaya",
-    "phone": "0(500) 000 00 02",
+    "contact": "Elif Şahin",
+    "phone": "0(500) 000 00 03",
     "difficulty": "easy",
-    "access": "public",
-    "participants": 5,
-    "capacity": 20,
-    "lead": {
-      "tr": "test",
-      "en": ""
-    },
-    "details": {
-      "tr": [
-        "test"
-      ],
-      "en": []
-    },
-    "deadlineNote": {
-      "tr": "akşamı",
-      "en": "evening"
-    },
+    "access": "members",
+    "participants": 4,
+    "capacity": 10,
     "contacts": [
-      {
-        "name": "Mehmet Kaya",
-        "phone": "0(500) 000 00 02"
-      },
       {
         "name": "Elif Şahin",
         "phone": "0(500) 000 00 03"
+      },
+      {
+        "name": "Burak Öztürk",
+        "phone": "7777777777"
       }
     ],
-    "whatsapp": true,
     "form": {
       "open": false,
-      "tc": "off",
+      "tc": "required",
       "license": "optional",
       "stops": [
         {
@@ -679,7 +664,7 @@ const events = [
           "time": "07:40"
         },
         {
-          "name": "5m",
+          "name": "5 m",
           "time": "08:00"
         }
       ]

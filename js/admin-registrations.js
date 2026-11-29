@@ -15,7 +15,22 @@
   const fmtDate = (s) => { const [y, m, d] = s.split("-"); return `${d}.${m}.${y}`; };
   const fmtTime = (iso) => new Date(iso).toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   const maskTc = (tc) => (tc ? tc.slice(0, 3) + "*****" + tc.slice(-3) : "");
-  const phoneKey = (p) => p.replace(/\D/g, "").slice(-10);
+  // T.C. kimlik no: same official rule as kayit.html and server.js
+  function tcValid(tc) {
+    if (!/^[1-9]\d{10}$/.test(tc)) return false;
+    const d = [...tc].map(Number);
+    const odd = d[0] + d[2] + d[4] + d[6] + d[8], even = d[1] + d[3] + d[5] + d[7];
+    if ((((odd * 7 - even) % 10) + 10) % 10 !== d[9]) return false;
+    return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
+  }
+  // T.C. and phone are deleted by the server once the activity date has passed
+  const piiGone = (r) => {
+    const s = document.createElement("span");
+    s.textContent = r.piiRemovedAt ? "silindi" : "—";
+    if (r.piiRemovedAt) s.title = "Faaliyet tarihi geçtiği için telefon ve T.C. silindi";
+    return s;
+  };
+  const phoneKey = (p) => (p || "").replace(/\D/g, "").slice(-10);
   const badge = () => document.dispatchEvent(new CustomEvent("admincount", { detail: { section: "registrations", count: regs.length } }));
 
   // Quiet fetch: when not logged in, admin.js already sends the user to login.html
@@ -29,6 +44,8 @@
   }
   if (location.protocol !== "file:") setTimeout(() => load().catch(() => {}), 0);
 
+  // the full activity list (incl. unpublished) arrives from the server after start-up
+  document.addEventListener("adminevents", () => { if (location.hash === "#registrations") { fillEventFilter(); render(); } });
   document.addEventListener("adminsection", (ev) => {
     if (ev.detail.section !== "registrations") return;
     fillEventFilter();
@@ -78,6 +95,7 @@
       const p = map.get(key);
       if (r.at > (p.last || "")) { p.name = r.name; p.email = r.email; p.last = r.at; }
       if (r.tc) p.tc = r.tc;
+      if (r.phone && !p.phone) p.phone = r.phone;
       if (r.license) p.license = r.license;
       p.items.push(r);
     });
@@ -139,12 +157,16 @@
         td[1].querySelector("strong").textContent = r.name;
         td[1].querySelector("small").textContent = r.email;
         const a = td[2].firstElementChild;
-        a.textContent = r.phone;
-        a.href = "tel:" + (r.phone.trim().startsWith("+") ? "+" : "+9") + r.phone.replace(/\D/g, "");
+        if (r.phone) {
+          a.textContent = r.phone;
+          a.href = "tel:" + (r.phone.trim().startsWith("+") ? "+" : "+9") + r.phone.replace(/\D/g, "");
+        } else {
+          a.replaceWith(piiGone(r));
+        }
         td[3].querySelector(".r-ev").textContent = titleOf(r.event);
         td[3].querySelector("small").textContent = e ? fmtDate(e.date) : "";
         td[4].textContent = r.stop || "—";
-        td[5].textContent = maskTc(r.tc) || "—";
+        td[5].textContent = maskTc(r.tc) || (r.piiRemovedAt ? "silindi" : "—");
         if (r.tc) td[5].title = "Tam numara Excel dosyasında";
         td[6].textContent = r.license || "—";
         td[7].textContent = fmtTime(r.at);
@@ -166,7 +188,7 @@
         tr.innerHTML = `<td class="t-title"><strong></strong><small></small></td><td class="nowrap"></td><td></td><td><span class="st st-open"></span></td><td><ul class="r-evlist"></ul></td>`;
         tr.querySelector("strong").textContent = p.name;
         tr.querySelector("small").textContent = [p.tc ? "T.C. " + maskTc(p.tc) : "", p.license ? "Lisans " + p.license : ""].filter(Boolean).join(" · ");
-        tr.children[1].textContent = p.phone;
+        tr.children[1].textContent = p.phone || "silindi";
         tr.children[2].textContent = p.email;
         tr.querySelector(".st").textContent = p.items.length;
         const ul = tr.querySelector("ul");
@@ -225,7 +247,7 @@
     if (!list.length) return status($("r-list-status"), "Aktarılacak kayıt yok.", "error");
     const esc = (v) => {
       let s = v === undefined || v === null ? "" : String(v);
-      if (/^[=+\-@]/.test(s)) s = "'" + s; // keep Excel from running cell content as a formula
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // keep Excel from running cell content as a formula
       return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     let rows;
@@ -330,6 +352,12 @@
       return status(st, "Lütfen işaretli alanları doldurun.", "error");
     }
     const v = (n) => addForm.elements[n].value.trim();
+    const tcVal = v("tc").replace(/\s/g, "");
+    if (!$("r-add-tc").hidden && tcVal && !tcValid(tcVal)) {
+      addForm.elements.tc.classList.add("invalid");
+      addForm.elements.tc.focus();
+      return status(st, "T.C. kimlik numarası geçersiz (resmi kontrol hanesi tutmuyor).", "error");
+    }
     const body = {
       event: v("event"), name: v("name"), phone: v("phone"), email: v("email"),
       tc: $("r-add-tc").hidden ? undefined : v("tc"),

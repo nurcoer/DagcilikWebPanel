@@ -15,7 +15,8 @@
   };
   const ACCESS = { public: "Herkese açık", members: "Üyelere özel" };
 
-  let data = typeof events !== "undefined" ? JSON.parse(JSON.stringify(events)) : [];
+  // events-data.js holds only the published activities; the full list comes from the server (/api/events)
+  let data = typeof events !== "undefined" ? JSON.parse(JSON.stringify(events)).map((e) => ({ ...e, published: true })) : [];
   let editing = -1; // index in data, -1 = new
 
   function status(el, msg, kind) {
@@ -50,9 +51,24 @@
   }
   fetch("/api/me").then(async (r) => {
     if (!r.ok) return location.replace("login.html");
-    $("admin-user").textContent = (await r.json()).user;
+    const meInfo = await r.json();
+    $("admin-user").textContent = meInfo.user;
+    if (meInfo.setup) { // first start with admin/admin: only "add the first admin"
+      document.body.classList.add("setup-mode");
+      $("setup-warn").hidden = false;
+      main.hidden = false;
+      if (location.hash !== "#admins") location.hash = "#admins";
+      return;
+    }
+    $("no-email-warn").hidden = !!meInfo.email;
     main.hidden = false;
     renderList();
+    const all = await call("/api/events").catch(() => null);
+    if (all && Array.isArray(all.events)) {
+      data = all.events;
+      renderList();
+      document.dispatchEvent(new CustomEvent("adminevents"));
+    }
   }).catch(() => location.replace("login.html"));
 
   $("logout").addEventListener("click", async () => {
@@ -89,7 +105,10 @@
     unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/>',
     gallery: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
+    helmet: '<path d="M4 15a8 8 0 0 1 16 0v2H4z"/><path d="M12 7V4M9 7.6l-1-2.6M15 7.6l1-2.6M2 19h20"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
     copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
     trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
   };
@@ -103,10 +122,83 @@
   const hasPending = (id) => (window.Admin.galleryCount ? window.Admin.galleryCount(id).pending > 0 : false);
   document.addEventListener("admingallery", () => { if (!listView.hidden) renderList(); });
 
+  // Filter: all / published / not published
+  const filterSel = $("event-filter");
+  filterSel.addEventListener("change", renderList);
+
+  // Published activities whose date is more than one year ago: offered to take off the site
+  const yearAgo = () => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() - 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  };
+  const oldSelected = new Set();
+  function renderOld() {
+    const limit = yearAgo();
+    const old = data.filter((e) => e.published !== false && e.date < limit).sort((a, b) => a.date.localeCompare(b.date));
+    [...oldSelected].forEach((id) => { if (!old.some((e) => e.id === id)) oldSelected.delete(id); });
+    $("old-events").hidden = old.length === 0;
+    $("old-events-title").textContent = `Üzerinden 1 yıl geçen ve hâlâ yayında olan ${old.length} faaliyet var: pasif yapmak için inceleyin`;
+    const ul = $("old-list");
+    ul.innerHTML = "";
+    old.forEach((e) => {
+      const li = document.createElement("li");
+      li.innerHTML = `<label class="check"><input type="checkbox"> <span><strong></strong> <small></small></span></label>`;
+      const cb = li.querySelector("input");
+      cb.checked = oldSelected.has(e.id);
+      cb.addEventListener("change", () => {
+        if (cb.checked) oldSelected.add(e.id); else oldSelected.delete(e.id);
+        oldToolbar(old);
+      });
+      li.querySelector("strong").textContent = e.title.tr || e.title.en;
+      li.querySelector("small").textContent = `${fmtDate(e.date)} · ${CATEGORY[e.category] || e.category}`;
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "admin-secondary danger";
+      b.textContent = "Yayından kaldır";
+      b.addEventListener("click", () => setPublished([e.id], false));
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+    oldToolbar(old);
+  }
+  function oldToolbar(old) {
+    $("old-unpublish").disabled = oldSelected.size === 0;
+    $("old-unpublish").textContent = oldSelected.size ? `Seçilenleri yayından kaldır (${oldSelected.size})` : "Seçilenleri yayından kaldır";
+    $("old-all").checked = old.length > 0 && oldSelected.size === old.length;
+  }
+  $("old-all").addEventListener("change", () => {
+    const limit = yearAgo();
+    oldSelected.clear();
+    if ($("old-all").checked) data.filter((e) => e.published !== false && e.date < limit).forEach((e) => oldSelected.add(e.id));
+    renderOld();
+  });
+  $("old-unpublish").addEventListener("click", () => setPublished([...oldSelected], false));
+
+  async function setPublished(ids, on) {
+    const pick = new Set(ids);
+    const names = data.filter((e) => pick.has(e.id)).map((e) => `“${e.title.tr || e.title.en}”`);
+    if (!names.length) return;
+    if (!on && !confirm(`${names.length === 1 ? names[0] : names.length + " faaliyet"} yayından kaldırılsın mı?\n\nSitede görünmez (kart, kayıt formu, galeri albümü); paneldeki bilgileri silinmez ve sonra yeniden yayınlanabilir.`)) return;
+    try {
+      await save(data.map((e) => (pick.has(e.id) ? { ...e, published: on } : e)));
+      ids.forEach((id) => oldSelected.delete(id));
+      status($("list-status"), on
+        ? `${names.length === 1 ? names[0] : names.length + " faaliyet"} yayınlandı; sitede görünüyor.`
+        : `${names.length === 1 ? names[0] : names.length + " faaliyet"} yayından kaldırıldı (pasif).`, "success");
+    } catch (err) {
+      status($("list-status"), err.message, "error");
+    }
+  }
+
   function renderList() {
     const today = todayStr();
     rows.innerHTML = "";
-    const order = data.map((e, i) => i).sort((a, b) => compare(data[a], data[b], today));
+    renderOld();
+    const want = filterSel.value;
+    const order = data.map((e, i) => i)
+      .filter((i) => !want || (want === "published") === (data[i].published !== false))
+      .sort((a, b) => compare(data[a], data[b], today));
     order.forEach((i) => {
       const e = data[i];
       const totalP = (e.participants || 0) + (e.registered || 0);
@@ -124,10 +216,12 @@
         <td class="nowrap"></td>
         <td class="t-title"><strong></strong><small></small></td>
         <td></td><td></td><td></td>
-        <td><span class="st"></span></td>
+        <td><span class="st"></span><span class="st st-pub"></span></td>
         <td class="t-actions t-icons">
+          ${e.published !== false ? iconBtn("unpublish", "eye", "Yayında — yayından kaldırmak için tıklayın") : iconBtn("publish", "eyeOff", "Yayında değil — yayınlamak için tıklayın", "is-closed")}
           ${canToggle ? iconBtn("toggle", isOpen ? "lock" : "unlock", isOpen ? "Katılıma kapat (sitede “Katılıma kapalı” görünür)" : "Katılıma aç", isOpen ? "" : "is-closed") : ""}
           ${iconBtn("people", "people", "Katılımcılar")}
+          ${iconBtn("equipment", "helmet", "Verilen ekipman")}
           ${iconBtn("gallery", "gallery", galleryLabel(e.id), hasPending(e.id) ? "has-alert" : "")}
           ${iconBtn("edit", "edit", "Düzenle")}
           ${iconBtn("copy", "copy", "Kopyala")}
@@ -145,11 +239,16 @@
       const st = td[6].firstElementChild;
       st.textContent = state[0];
       st.classList.add(state[1]);
+      const pub = td[6].lastElementChild;
+      pub.textContent = e.published !== false ? "Yayında" : "Yayında değil";
+      pub.classList.add(e.published !== false ? "st-live" : "st-draft");
+      if (e.published === false) tr.classList.add("is-draft");
       tr.querySelectorAll("button").forEach((b) => (b.dataset.i = i));
       rows.appendChild(tr);
     });
-    $("list-empty").hidden = data.length > 0;
-    rows.closest(".admin-table-wrap").hidden = data.length === 0;
+    $("list-empty").hidden = order.length > 0;
+    $("list-empty").textContent = data.length ? "Bu filtreye uyan faaliyet yok." : "Henüz faaliyet yok. “+ Yeni faaliyet” ile ekleyin.";
+    rows.closest(".admin-table-wrap").hidden = order.length === 0;
     document.dispatchEvent(new CustomEvent("admincount", { detail: { section: "events", count: data.length } }));
   }
 
@@ -164,10 +263,16 @@
     if (!b) return;
     const i = Number(b.dataset.i);
     if (b.dataset.act === "edit") openEditor(i);
+    if (b.dataset.act === "publish") setPublished([data[i].id], true);
+    if (b.dataset.act === "unpublish") setPublished([data[i].id], false);
     if (b.dataset.act === "people") document.dispatchEvent(new CustomEvent("adminparticipants", { detail: { id: data[i].id } }));
     if (b.dataset.act === "gallery") { // opens this activity in Galeri (QR code, photos, approvals)
       window.Admin.galleryOpen = data[i].id;
       location.hash = "#gallery";
+    }
+    if (b.dataset.act === "equipment") { // who got which item on this activity (Ekipman)
+      window.Admin.equipmentOpen = data[i].id;
+      location.hash = "#equipment";
     }
     if (b.dataset.act === "copy") openEditor(i, true);
     if (b.dataset.act === "toggle") {
@@ -319,6 +424,7 @@
       form.details_tr.value = ((e.details && e.details.tr) || []).join("\n\n");
       form.details_en.value = ((e.details && e.details.en) || []).join("\n\n");
       form.whatsapp.checked = !!e.whatsapp;
+      form.published.checked = !copy && e.published !== false; // copies start unpublished
     } else {
       form.participants.value = 0;
     }
@@ -414,6 +520,7 @@
         phone: r.querySelector('[data-f="phone"]').value.trim()
       })),
       whatsapp: form.whatsapp.checked,
+      published: form.published.checked,
       form: {
         open: form.form_open.checked,
         tc: form.form_tc.value,
@@ -439,7 +546,9 @@
     try {
       await save(next);
       closeEditor();
-      status($("list-status"), "Faaliyet kaydedildi. Faaliyetler sayfasında görünüyor.", "success");
+      status($("list-status"), e.published
+        ? "Faaliyet kaydedildi ve yayında: Faaliyetler sayfasında görünüyor."
+        : "Faaliyet kaydedildi ama yayında değil: sitede görünmez. Yayınlamak için listede göz simgesine tıklayın.", "success");
     } catch (err) {
       status(st, err.message, "error");
     } finally {

@@ -1,5 +1,5 @@
 // Site içerikleri (yönetim paneli bölümleri). admin.html (node server.js) bu dosyayı yeniden yazar.
-// Alanların açıklaması: js/content-schema.js
+// Alanların açıklaması: js/content-schema.js. Kurul üyelerinin telefon ve e-postaları şifrelidir (enc:v1:…).
 const siteContent = {
   "board": [
     {
@@ -9,9 +9,9 @@ const siteContent = {
         "tr": "Başkan Yardımcısı",
         "en": "Vice President"
       },
-      "photo": "img/icerik/ornek-kisi-2.svg",
-      "phone": "0(500) 000 00 02",
-      "email": "mehmet.kaya@example.com",
+      "photo": "img/icerik/ekran-goruntusu-2026-11-29-140606-mx1wwgvx.jpg",
+      "phone": "enc:v1:AkeO5eV2cEDjsVga:m+Ytl23ZFJnyhsVlUBvnAg==:ryBI3k3NC802X+BI49RUxg==",
+      "email": "enc:v1:mzPGiM/VHGm7tV2J:+XvrRisuqejynm7Q4WpZHg==:sy9qLAWNfcEwi8G3fgUYHUtXK2q0qQA=",
       "bio": {
         "tr": [
           "Kaya tırmanışı ve arama kurtarma alanında 15 yıllık deneyime sahip."
@@ -29,8 +29,8 @@ const siteContent = {
         "en": "President"
       },
       "photo": "img/icerik/ornek-kisi-1.svg",
-      "phone": "0(500) 000 00 01",
-      "email": "baskan@example.com",
+      "phone": "enc:v1:Q81z5R878CuBt0xy:BdtfDijoFzVONINrbhlmVg==:3098/8qJxkbTaFYcVD5Wuw==",
+      "email": "enc:v1:rZg0O5dzx1VIFlRG:qW4g3RRx1vSKQURQ4HV4YA==:W2xiBYSMIOgohvsdzOwiKr3V",
       "bio": {
         "tr": [
           "2005 yılından beri dağcılık yapıyor; Ağrı, Erciyes ve Kaçkar zirvelerine tırmandı.",
@@ -49,8 +49,8 @@ const siteContent = {
         "tr": "Genel Sekreter",
         "en": "General Secretary"
       },
-      "phone": "0(500) 000 00 03",
-      "email": "sekreter@example.com",
+      "phone": "enc:v1:RhTcsgyRfR2KYnxU:xknZ21TjeJZybd3P9nc/bQ==:q91apw/KDY+KLoxm2M/HOQ==",
+      "email": "enc:v1:/MTCLdu0w+qX+0J1:dIZXlSdUhfkXUAWzMoihew==:Z4zu3AmwNpsM9u22hwaMainUvIQ=",
       "bio": {
         "tr": [
           "Kulübün yazışmalarını, üyelik işlemlerini ve faaliyet duyurularını yürütüyor."
@@ -67,7 +67,7 @@ const siteContent = {
         "tr": "Sayman",
         "en": "Treasurer"
       },
-      "email": "sayman@example.com",
+      "email": "enc:v1:PbCRt2RcekaJOhMb:Z9M5GhStAW8GJ5fzT0oEPQ==:nWzWuOxF2UooqqBhOwvpkwE5",
       "bio": {
         "tr": [
           "Mali işlerden ve ekipman envanterinden sorumlu."
@@ -103,7 +103,7 @@ const siteContent = {
         "en": "Chair of the Audit Board"
       },
       "photo": "img/icerik/ornek-kisi-3.svg",
-      "email": "denetim@example.com",
+      "email": "enc:v1:6enW49l6A0A0PsZn:y88Um4/cQYfAjFZhVPFQ+w==:xJ3DC3vyQ8aTpWU039j0wPk8iQ==",
       "bio": {
         "tr": [
           "Mali müşavir; derneğin hesaplarını yılda iki kez denetler."
@@ -120,7 +120,7 @@ const siteContent = {
         "tr": "Denetim Kurulu Üyesi",
         "en": "Audit Board Member"
       },
-      "phone": "0(500) 000 00 04"
+      "phone": "enc:v1:fVfyDsjyZLvdRNM+:bYdq/QcxbXOwfEDtlEFrTg==:YXDXk8aNit4pzU+Q6kgcGg=="
     },
     {
       "id": "e61ba66613",
@@ -148,8 +148,8 @@ const siteContent = {
         "en": "Technical Director"
       },
       "photo": "img/icerik/ornek-kisi-2.svg",
-      "phone": "0(500) 000 00 05",
-      "email": "teknik@example.com",
+      "phone": "enc:v1:zUEVcoPu7i7p39MU:MpoLPKleEWJMTRou1bsumA==:RLKx4XIIdEeZI8rnVZjJow==",
+      "email": "enc:v1:37pCMdqJz9HeJ9nf:79DLUVH2uddywLmYY6jAWA==:5oSb37JcjP3jPD1HA7PTv4w2",
       "bio": {
         "tr": [
           "Tüm faaliyetlerin rota, risk ve ekipman planlamasından sorumlu.",
@@ -168,7 +168,7 @@ const siteContent = {
         "tr": "Kaya Tırmanış Eğitmeni",
         "en": "Rock Climbing Instructor"
       },
-      "email": "kaya@example.com",
+      "email": "enc:v1:s3uhfjAFxitXbYfh:hPqK0wliVGhbEdxLv/QKsQ==:f6RbbQjw8K/QPoLUu8v0zQ==",
       "bio": {
         "tr": [
           "Spor ve geleneksel tırmanış eğitimlerini veriyor."
@@ -185,7 +185,7 @@ const siteContent = {
         "tr": "Arama Kurtarma Sorumlusu",
         "en": "Search and Rescue Lead"
       },
-      "phone": "0(500) 000 00 06",
+      "phone": "enc:v1:I6rwQdHhED2+DlP1:WiaP/OJIh4dl0DPczlLevw==:oT27uNhGqlx2A63gL+PjyQ==",
       "bio": {
         "tr": [
           "AFAD gönüllüsü; ip teknikleri ve kurtarma eğitmeni."
@@ -261,27 +261,6 @@ const siteContent = {
       }
     },
     {
-      "id": "4daab7a661",
-      "title": {
-        "tr": "Kulübümüze 25 yeni üye katıldı",
-        "en": "25 new members joined our club"
-      },
-      "date": "2026-10-20",
-      "image": "img/icerik/ornek-uyeler.svg",
-      "summary": {
-        "tr": "Sonbahar döneminde aramıza katılan üyelerimize hoş geldiniz diyoruz.",
-        "en": "A warm welcome to the members who joined us this autumn."
-      },
-      "body": {
-        "tr": [
-          "Yeni üyelerimiz için tanışma toplantısı ve kolay bir tanışma yürüyüşü düzenledik."
-        ],
-        "en": [
-          "We held a welcome meeting and an easy introductory hike for our new members."
-        ]
-      }
-    },
-    {
       "id": "853a91d7b7",
       "title": {
         "tr": "Temel dağcılık eğitimi sertifika töreni",
@@ -301,6 +280,27 @@ const siteContent = {
           "The six-week course covered map and compass, rope techniques, camping and first aid."
         ]
       }
+    },
+    {
+      "id": "4daab7a661",
+      "title": {
+        "tr": "Kulübümüze 25 yeni üye katıldı",
+        "en": "25 new members joined our club"
+      },
+      "date": "2026-10-20",
+      "image": "img/icerik/ornek-uyeler.svg",
+      "summary": {
+        "tr": "Sonbahar döneminde aramıza katılan üyelerimize hoş geldiniz diyoruz.",
+        "en": "A warm welcome to the members who joined us this autumn."
+      },
+      "body": {
+        "tr": [
+          "Yeni üyelerimiz için tanışma toplantısı ve kolay bir tanışma yürüyüşü düzenledik."
+        ],
+        "en": [
+          "We held a welcome meeting and an easy introductory hike for our new members."
+        ]
+      }
     }
   ],
   "films": [
@@ -309,7 +309,7 @@ const siteContent = {
       "title": "Free Solo",
       "year": 2018,
       "director": "Jimmy Chin, Elizabeth Chai Vasarhelyi",
-      "image": "img/icerik/ornek-film-1.svg",
+      "image": "img/icerik/maninpageicon-mx28psgx.jpg",
       "summary": {
         "tr": "Alex Honnold'un El Capitan'a ipsiz tırmanışını anlatan, Oscar ödüllü belgesel.",
         "en": "Oscar-winning documentary about Alex Honnold's rope-free ascent of El Capitan."
@@ -355,6 +355,30 @@ const siteContent = {
   ],
   "articles": [
     {
+      "id": "b935adfe6e",
+      "title": {
+        "tr": "Katmanlı giyim: üç katman kuralı",
+        "en": "Layering: the three-layer rule"
+      },
+      "date": "2026-10-28",
+      "image": "img/icerik/ornek-katman.svg",
+      "summary": {
+        "tr": "Dağda sıcak ve kuru kalmanın sırrı doğru katmanlarda.",
+        "en": "The secret to staying warm and dry in the mountains is the right layers."
+      },
+      "body": {
+        "tr": [
+          "İç katman teri uzaklaştırır, orta katman ısıyı tutar, dış katman rüzgâr ve yağmurdan korur.",
+          "Pamuklu giysilerden kaçının: ıslandığında kurumaz ve ısı kaybına yol açar."
+        ],
+        "en": [
+          "The base layer wicks sweat, the mid layer keeps heat in and the shell protects from wind and rain.",
+          "Avoid cotton: it does not dry when wet and causes heat loss."
+        ]
+      },
+      "author": "Gamze Tekin"
+    },
+    {
       "id": "d7cf8f6fa4",
       "title": {
         "tr": "Yeni başlayanlar için ilk zirve rehberi",
@@ -379,30 +403,6 @@ const siteContent = {
         ]
       },
       "author": "Murat Koç"
-    },
-    {
-      "id": "b935adfe6e",
-      "title": {
-        "tr": "Katmanlı giyim: üç katman kuralı",
-        "en": "Layering: the three-layer rule"
-      },
-      "date": "2026-10-28",
-      "image": "img/icerik/ornek-katman.svg",
-      "summary": {
-        "tr": "Dağda sıcak ve kuru kalmanın sırrı doğru katmanlarda.",
-        "en": "The secret to staying warm and dry in the mountains is the right layers."
-      },
-      "body": {
-        "tr": [
-          "İç katman teri uzaklaştırır, orta katman ısıyı tutar, dış katman rüzgâr ve yağmurdan korur.",
-          "Pamuklu giysilerden kaçının: ıslandığında kurumaz ve ısı kaybına yol açar."
-        ],
-        "en": [
-          "The base layer wicks sweat, the mid layer keeps heat in and the shell protects from wind and rain.",
-          "Avoid cotton: it does not dry when wet and causes heat loss."
-        ]
-      },
-      "author": "Gamze Tekin"
     },
     {
       "id": "7c8edabbe7",
@@ -558,6 +558,26 @@ const siteContent = {
         ]
       },
       "link": "https://example.com/ekipman/kafa-lambasi"
+    },
+    {
+      "id": "f99824a508",
+      "title": {
+        "tr": "kaz tüyü mont",
+        "en": ""
+      },
+      "category": "clothing",
+      "image": "img/icerik/mont1-mx29da6r.jpg",
+      "summary": {
+        "tr": "asdasd",
+        "en": ""
+      },
+      "body": {
+        "tr": [
+          "asfdasdasdas"
+        ],
+        "en": []
+      },
+      "link": "https://www.k2outdoor.com.tr/kategori/kaz-tuyu-ve-elyaf-kiyafetler"
     }
   ],
   "reports": [
@@ -586,7 +606,7 @@ const siteContent = {
         ]
       },
       "location": "Spil Dağı Milli Parkı, Manisa",
-      "link": "https://example.com/raporlar/sultan-selalesi.pdf"
+      "link": "http://localhost:8080/galeri.html?e=1e55569bea"
     },
     {
       "id": "04a45a61ec",
@@ -647,15 +667,6 @@ const siteContent = {
       "value": "https://www.instagram.com/manisadagcilik/"
     },
     {
-      "id": "08c1c1e804",
-      "type": "facebook",
-      "label": {
-        "tr": "Facebook",
-        "en": "Facebook"
-      },
-      "value": "https://www.facebook.com/manisaspildagcilik/"
-    },
-    {
       "id": "f7d3c32c2f",
       "type": "web",
       "label": {
@@ -683,6 +694,15 @@ const siteContent = {
       "value": "0(236) 000 00 00"
     },
     {
+      "id": "08c1c1e804",
+      "type": "facebook",
+      "label": {
+        "tr": "Facebook",
+        "en": "Facebook"
+      },
+      "value": "https://www.facebook.com/manisaspildagcilik/"
+    },
+    {
       "id": "ba85a485c7",
       "type": "whatsapp",
       "label": {
@@ -698,7 +718,7 @@ const siteContent = {
         "tr": "E-posta",
         "en": "Email"
       },
-      "value": "info@example.com"
+      "value": "kadriyecoer@gmail.com"
     },
     {
       "id": "4b0a474d1c",
@@ -717,6 +737,144 @@ const siteContent = {
         "en": "Association registry number"
       },
       "value": "45-000-000 (örnek)"
+    }
+  ],
+  "homeHero": [
+    {
+      "id": "41500b3276",
+      "image": "img/icerik/maninpageicon-mx28ktea.jpg",
+      "title": {
+        "tr": "Faliyetlerimiz",
+        "en": "The road to the summit starts here"
+      },
+      "subtitle": {
+        "tr": "Faliyetlere  katılım için",
+        "en": "Explore Türkiye's mountains, climb safely and respect nature."
+      },
+      "buttonText": {
+        "tr": "Faliyetler",
+        "en": "Explore the peaks"
+      },
+      "buttonLink": "http://localhost:8080/faaliyetler.html"
+    }
+  ],
+  "homeAbout": [
+    {
+      "id": "a18396be83",
+      "title": {
+        "tr": "Hakkında",
+        "en": "About"
+      },
+      "body": {
+        "tr": [
+          "Dağcılık; yalnızca sarp kayalıklara tırmanmak, dondurucu rüzgârlara göğüs germek ya da binlerce metre yüksekliğe ulaşmaktan ibaret değildir. O, şehrin gürültüsünden sıyrılıp doğanın en saf ve en görkemli hâliyle baş başa kalma sanatıdır. Her adımda insanın kendi fiziksel ve zihinsel sınırlarını yeniden keşfettiği, sabrı ve dayanıklılığı öğrendiği derin bir içsel yolculuktur. Zirveye giden patikada atılan her adım; ekip ruhunu, birbirine koşulsuz güvenmeyi ve doğaya duyulan derin saygıyı pekiştirir. Dağcılıkta asıl hedef hiçbir zaman sadece en tepeye ulaşmak değil, o yolda değişen insanı tanımak ve doğayla uyum içinde var olabilmektir. Bulutların üzerine çıkıldığında hissedilen o eşsiz özgürlük duygusu, verilen tüm emeklerin ve aşılan her zorluğun en anlamlı karşılığıdır."
+        ],
+        "en": [
+          "Mountaineering is a sport that takes endurance, planning and teamwork. This site offers peak information, safety rules and gear advice for everyone from beginners to experienced climbers."
+        ]
+      }
+    }
+  ],
+  "safety": [
+    {
+      "id": "ae8fce27e9",
+      "text": {
+        "tr": "Asla yalnız tırmanmayın; rotanızı ve dönüş saatinizi birine bildirin.",
+        "en": "Never climb alone; tell someone your route and expected return time."
+      }
+    },
+    {
+      "id": "55596ee920",
+      "text": {
+        "tr": "Hava durumunu takip edin ve kötüleşirse geri dönmekten çekinmeyin.",
+        "en": "Watch the weather, and don't hesitate to turn back if it worsens."
+      }
+    },
+    {
+      "id": "38c998bd69",
+      "text": {
+        "tr": "Yükseklik hastalığına karşı yavaş yükselin ve aklimatize olun.",
+        "en": "Ascend slowly and acclimatize to prevent altitude sickness."
+      }
+    },
+    {
+      "id": "efb5e37add",
+      "text": {
+        "tr": "Bol su için, enerji verici yiyecekler taşıyın.",
+        "en": "Drink plenty of water and carry high-energy food."
+      }
+    },
+    {
+      "id": "cdf13cc261",
+      "text": {
+        "tr": "Acil durumlar için 112'yi arayın; ilk yardım çantasını yanınızdan ayırmayın.",
+        "en": "Call 112 in an emergency, and always carry a first aid kit."
+      }
+    }
+  ],
+  "basicGear": [
+    {
+      "id": "dbad28a5d0",
+      "text": {
+        "tr": "Su geçirmez dağ botu",
+        "en": "Waterproof mountaineering boots"
+      }
+    },
+    {
+      "id": "8f2425688d",
+      "text": {
+        "tr": "Katmanlı giyim ve rüzgarlık",
+        "en": "Layered clothing and a windbreaker"
+      }
+    },
+    {
+      "id": "d011eea855",
+      "text": {
+        "tr": "Kask, emniyet kemeri ve ip",
+        "en": "Helmet, harness and rope"
+      }
+    },
+    {
+      "id": "70845f75f8",
+      "text": {
+        "tr": "Kazma ve krampon (karlı rotalar için)",
+        "en": "Ice axe and crampons (for snowy routes)"
+      }
+    },
+    {
+      "id": "3d9b637cc6",
+      "text": {
+        "tr": "Kafa lambası ve yedek pil",
+        "en": "Headlamp and spare batteries"
+      }
+    },
+    {
+      "id": "66fe6f99b7",
+      "text": {
+        "tr": "Harita, pusula ve GPS",
+        "en": "Map, compass and GPS"
+      }
+    },
+    {
+      "id": "900eb272ba",
+      "text": {
+        "tr": "Güneş gözlüğü ve güneş kremi",
+        "en": "Sunglasses and sunscreen"
+      }
+    },
+    {
+      "id": "0ced9d227f",
+      "text": {
+        "tr": "İlk yardım çantası",
+        "en": "First aid kit"
+      }
+    },
+    {
+      "id": "4e96dbaa37",
+      "text": {
+        "tr": "batonlar",
+        "en": ""
+      }
     }
   ],
   "announcements": [
@@ -801,7 +959,8 @@ const siteContent = {
           "This is sample text; replace it with the association's real text before publishing.",
           "The name of the association is \"Sample Mountaineering and Outdoor Sports Club Association\". Its seat is in Manisa."
         ]
-      }
+      },
+      "file": "dosyalar/kurumsal/41ad105d97e47cef3e0c4043f4eae63c-89ce4ed4f9.pdf"
     },
     {
       "id": "b43e54174d",
@@ -932,21 +1091,6 @@ const siteContent = {
   ],
   "membership": [
     {
-      "id": "556224fbf2",
-      "title": {
-        "tr": "Üyelik şartları",
-        "en": "Membership requirements"
-      },
-      "body": {
-        "tr": [
-          "18 yaşını doldurmuş olmak ve dernek tüzüğünü kabul etmek yeterlidir. 18 yaş altı adaylar veli izniyle başvurabilir."
-        ],
-        "en": [
-          "You must be 18 or older and accept the bylaws. Applicants under 18 can apply with parental consent."
-        ]
-      }
-    },
-    {
       "id": "d66f5ebc5c",
       "title": {
         "tr": "Başvuru süreci",
@@ -961,7 +1105,8 @@ const siteContent = {
           "Fill in the membership form and hand it in at the club room.",
           "The board reviews your application and lets you know the result."
         ]
-      }
+      },
+      "file": "dosyalar/kurumsal/41ad105d97e47cef3e0c4043f4eae63c-0a90d7aa40.pdf"
     },
     {
       "id": "dce81d67bc",
@@ -992,6 +1137,21 @@ const siteContent = {
           "A Turkish Mountaineering Federation athlete license is required for federation activities. Our club helps you with the process."
         ]
       }
+    },
+    {
+      "id": "556224fbf2",
+      "title": {
+        "tr": "Üyelik şartları",
+        "en": "Membership requirements"
+      },
+      "body": {
+        "tr": [
+          "18 yaşını doldurmuş olmak ve dernek tüzüğünü kabul etmek yeterlidir. 18 yaş altı adaylar veli izniyle başvurabilir."
+        ],
+        "en": [
+          "You must be 18 or older and accept the bylaws. Applicants under 18 can apply with parental consent."
+        ]
+      }
     }
   ],
   "kvkk": [
@@ -1010,7 +1170,8 @@ const siteContent = {
           "This is sample text; replace it with the association's real text before publishing.",
           "Under Law No. 6698 on the Protection of Personal Data, the data controller is the Sample Mountaineering and Outdoor Sports Club Association."
         ]
-      }
+      },
+      "file": "dosyalar/kurumsal/41ad105d97e47cef3e0c4043f4eae63c-655ab9a73b.pdf"
     },
     {
       "id": "ad332f313a",
@@ -1087,5 +1248,7 @@ const siteContent = {
         ]
       }
     }
-  ]
+  ],
+  "license": [],
+  "prelicense": []
 };

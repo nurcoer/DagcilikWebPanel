@@ -66,7 +66,7 @@
       help.innerHTML = 'Mesajlar yine de burada saklanır. <a href="#contact">İletişim Bilgileri</a>\'ne türü "E-posta" olan bir kayıt ekleyin.';
     } else {
       line.textContent = `E-posta gönderilmiyor: posta sunucusu (SMTP) ayarı yapılmamış. Alıcı adres hazır: ${mail.to}.`;
-      help.textContent = "Mesajlar yine de burada saklanır. Ayar için sunucuda bir kez çalıştırın: node server.js --set-mail smtp.gmail.com 465 kulup@gmail.com UYGULAMA_SIFRESI — ardından sunucuyu yeniden başlatmanız gerekmez.";
+      help.innerHTML = 'Mesajlar yine de burada saklanır. Posta sunucusunu <a href="#mail">E-posta Ayarları</a> bölümünden girin.';
     }
   }
 
