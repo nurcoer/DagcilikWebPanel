@@ -186,10 +186,12 @@
     } catch { /* suggestions only */ }
   }
 
+  // a new row's select gets its options only in fillItemSelects; until then the item is in data-v
+  const itemOf = (sel) => (sel.options.length ? sel.value : sel.dataset.v || "");
   function fillItemSelects() {
     const out = outCounts(true);
     $("eq-loans").querySelectorAll('[data-f="item"]').forEach((sel) => {
-      const v = sel.value || sel.dataset.v || "";
+      const v = itemOf(sel);
       sel.innerHTML = '<option value="">Ekipman seçin…</option>';
       items.forEach((it) => {
         const o = document.createElement("option");
@@ -204,7 +206,7 @@
     return [...$("eq-loans").children].map((r) => ({
       id: r.dataset.id || undefined,
       person: r.querySelector('[data-f="person"]').value.trim(),
-      item: r.querySelector('[data-f="item"]').value,
+      item: itemOf(r.querySelector('[data-f="item"]')),
       qty: Number(r.querySelector('[data-f="qty"]').value),
       returned: r.querySelector('[data-f="returned"]').checked,
       note: r.querySelector('[data-f="note"]').value.trim()
