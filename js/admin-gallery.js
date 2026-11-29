@@ -38,6 +38,8 @@
   const eventById = (id) => getEvents().find((e) => e.id === id);
   const titleOf = (id) => { const e = eventById(id); return e ? e.title.tr || e.title.en : `Silinmiş faaliyet (${id})`; };
 
+  // the full activity list (incl. unpublished) arrives from the server after start-up
+  document.addEventListener("adminevents", () => { if (location.hash === "#gallery" && !current) showList(); });
   document.addEventListener("adminsection", (ev) => {
     if (ev.detail.section !== "gallery") { current = null; return; }
     const want = window.Admin.galleryOpen; // from the activity list's gallery button
@@ -146,6 +148,17 @@
     const list = pending[current] || [];
     $("g-pending-card").hidden = list.length === 0;
     $("g-pcount").textContent = list.length || "";
+    // the server deletes unapproved photos one week after the activity
+    const ev = eventById(current);
+    const exp = $("g-pending-expiry");
+    exp.hidden = !ev || !list.length;
+    if (ev && list.length) {
+      const [y, m, d] = ev.date.split("-").map(Number);
+      const until = new Date(y, m - 1, d + 7);
+      const daysLeft = Math.round((until - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000);
+      exp.textContent = `Onaylanmayan fotoğraflar ${until.toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" })} günü bitince otomatik silinecek` +
+        (daysLeft <= 0 ? " (bugün son gün)." : ` (${daysLeft} gün kaldı).`) + " Katılımcılar da o tarihten sonra fotoğraf yükleyemez.";
+    }
     const ul = $("g-pending");
     ul.innerHTML = "";
     list.forEach((p) => {

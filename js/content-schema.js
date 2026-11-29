@@ -6,6 +6,7 @@
 //   i18nlong  { tr: [paragraphs], en: [...] } date      "YYYY-MM-DD"
 //   image     path under img/                 url       http(s) link
 //   email, phone, int (min/max), select (options: { value: label })
+//   file      downloadable document (PDF, Word, OpenOffice, image) under dosyalar/kurumsal/
 // Every item also gets an "id" (set by the server).
 
 (function () {
@@ -30,6 +31,20 @@
     { key: "title", label: "Bölüm başlığı", type: "i18n", required: true, max: 200 },
     { key: "body", label: "Metin", hint: "paragrafları boş satırla ayırın", type: "i18nlong", required: true }
   ];
+
+  // Corporate documents (KVKK, bylaws, license, pre-license): text and / or a downloadable file
+  const DOC_SECTION = [
+    { key: "title", label: "Başlık", type: "i18n", required: true, max: 200 },
+    { key: "body", label: "Metin", hint: "paragrafları boş satırla ayırın; dosya eklediyseniz boş bırakılabilir", type: "i18nlong" },
+    { key: "file", label: "Dosya", hint: "PDF, Word, OpenOffice veya resim · en fazla 20 MB", type: "file" }
+  ];
+  const docs = (label, hint) => ({
+    label, hint, fields: DOC_SECTION, list: { primary: "title", secondary: "file" },
+    check(item) {
+      const hasText = item.body && Array.isArray(item.body.tr) && item.body.tr.length;
+      return hasText || item.file ? "" : "Metin (TR) yazın ya da bir dosya ekleyin";
+    }
+  });
 
   const people = (label, hint) => ({ label, hint, fields: PEOPLE, list: { thumb: "photo", primary: "name", secondary: "role" } });
   const posts = (label, hint, extra = []) => ({
@@ -103,19 +118,68 @@
       }
     },
 
+    // ---- Home page (index.html). "single": exactly one record, no add/delete in the panel ----
+    homeHero: {
+      label: "Üst Bölüm (Kapak)",
+      hint: "Ana sayfanın en üstündeki büyük bölüm: arka plan resmi, başlık, alt yazı ve buton. Resim boşsa dağ çizimli varsayılan arka plan görünür.",
+      single: true,
+      fields: [
+        { key: "image", label: "Arka plan resmi", type: "image" },
+        { key: "title", label: "Başlık", type: "i18n", required: true, max: 120 },
+        { key: "subtitle", label: "Alt yazı", type: "i18n", max: 300, long: true },
+        { key: "buttonText", label: "Buton yazısı", type: "i18n", max: 40 },
+        { key: "buttonLink", label: "Buton bağlantısı", hint: "örn. faaliyetler.html, #peaks veya https://…", type: "text", max: 300 }
+      ],
+      list: { thumb: "image", primary: "title", secondary: "subtitle" },
+      check(item) {
+        const link = item.buttonLink || "";
+        if (link && (!/^(https?:\/\/[^\s"<>]+|#[\w-]*|[\w\-./]+\.html([?#][^\s"<>]*)?)$/i.test(link))) return "Buton bağlantısı geçersiz (örn. faaliyetler.html, #peaks veya https://…)";
+        const text = item.buttonText && (item.buttonText.tr || "").trim();
+        if (link && !text) return "Buton bağlantısı için buton yazısı (TR) da girin";
+        return "";
+      }
+    },
+    homeAbout: {
+      label: "Hakkında",
+      hint: "Ana sayfadaki “Hakkında” bölümü.",
+      single: true,
+      fields: [
+        { key: "title", label: "Başlık", type: "i18n", required: true, max: 120 },
+        { key: "body", label: "Metin", hint: "paragrafları boş satırla ayırın", type: "i18nlong", required: true }
+      ],
+      list: { primary: "title", secondary: "body" }
+    },
+    safety: {
+      label: "Güvenlik Kuralları",
+      hint: "Ana sayfadaki numaralı güvenlik kuralları. Sırayı ↑ ↓ ile değiştirin.",
+      fields: [{ key: "text", label: "Kural", type: "i18n", required: true, max: 400, long: true }],
+      list: { primary: "text" }
+    },
+    basicGear: {
+      label: "Temel Ekipman Listesi",
+      hint: "Ana sayfadaki temel ekipman listesi. Sırayı ↑ ↓ ile değiştirin.",
+      fields: [{ key: "text", label: "Ekipman", type: "i18n", required: true, max: 200 }],
+      list: { primary: "text" }
+    },
+
     announcements: posts("Bilgilendirmeler", "Duyurular ve bilgilendirmeler."),
-    bylaws: sections("Tüzük", "Tüzük maddeleri. Her madde ayrı bir kayıt; sırayı ↑ ↓ ile değiştirin."),
+    bylaws: docs("Tüzük", "Tüzük maddeleri ve tüzük dosyası. Her madde ayrı bir kayıt; sırayı ↑ ↓ ile değiştirin. Tüzüğün PDF'ini bir kayda dosya olarak ekleyebilirsiniz."),
     about: sections("Hakkımızda", "Hakkımızda sayfasının bölümleri."),
-    membership: sections("Üyelik ve Lisans", "Üyelik şartları, lisans işlemleri vb."),
-    kvkk: sections("KVKK Aydınlatma Metni", "KVKK aydınlatma metninin bölümleri.")
+    membership: docs("Üyelik ve Lisans", "Üyelik şartları, lisans işlemleri ve indirilebilir belgeler (üyelik başvuru formu vb.)."),
+    kvkk: docs("KVKK Aydınlatma Metni", "KVKK aydınlatma metninin bölümleri ve dosyaları (aydınlatma metni, açık rıza formu vb.)."),
+    license: docs("Lisans", "Sporcu lisansı işlemleri: açıklamalar ve indirilebilir başvuru formları / belgeler."),
+    prelicense: docs("Ön Lisans", "Ön lisans işlemleri: açıklamalar ve indirilebilir formlar / belgeler.")
   };
 
   // Admin sidebar order; groups open and close
   const ADMIN_MENU = [
-    "events", "registrations", "messages", "files", "gallery", "board", "audit", "technical", "news",
+    "events", "registrations", "messages", "mail", "files", "gallery",
+    { group: "Ana Sayfa", items: ["homeHero", "homeAbout", "safety", "basicGear"] },
+    "board", "audit", "technical", "news",
     { group: "Blog", items: ["films", "articles", "gear", "reports"] },
     "contact",
-    { group: "Kurumsal", items: ["announcements", "bylaws", "about", "membership", "kvkk"] }
+    { group: "Kurumsal", items: ["announcements", "bylaws", "about", "membership", "license", "prelicense", "kvkk"] },
+    "admins", "bans"
   ];
 
   if (typeof module !== "undefined" && module.exports) module.exports = { CONTENT_SCHEMA, ADMIN_MENU };

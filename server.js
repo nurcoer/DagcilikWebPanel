@@ -1,13 +1,13 @@
 // Site server + admin API. No dependencies (Node 18+).
 //
-//   node server.js --set-password <kullanici> <sifre>   create/change the admin account
 //   node server.js --set-mail <host> <port> <user> <pass> [from]   SMTP for contact form e-mails
 //   node server.js                                      start: http://localhost:8080
 //
 // Env: PORT (8080), HOST (default: this computer only; "0.0.0.0" to serve on the network),
 //      DATA_DIR (account + backups, default ./data),
 //      SECURE_COOKIE=1 when the site is served over HTTPS,
-//      PUBLIC_URL (e.g. https://manisadagcilik.org): address used in the gallery QR links.
+//      PUBLIC_URL (e.g. https://manisadagcilik.org): address used in the gallery QR links,
+//      TC_KEY (64 hex characters): key for the encrypted T.C. numbers (default: data/secret.key).
 //
 // The admin panel (admin.html) saves activities to js/events-data.js and the other
 // sections (js/content-schema.js) to js/content-data.js, so the public pages stay
@@ -48,21 +48,119 @@ if (process.argv[2] === "--set-mail") {
 }
 
 if (process.argv[2] === "--set-password") {
-  const [user, password] = process.argv.slice(3);
-  if (!user || !password || password.length < 8) {
-    console.error("Kullanım: node server.js --set-password <kullanici> <sifre>  (şifre en az 8 karakter)");
-    process.exit(1);
-  }
-  const salt = crypto.randomBytes(16).toString("hex");
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(ADMIN_FILE, JSON.stringify({ user, salt, hash: hashPassword(password, salt) }, null, 2));
-  console.log(`Yönetici hesabı kaydedildi: ${user}`);
-  process.exit(0);
+  console.error("Bu komut kaldırıldı. Yöneticiler yalnızca yönetim panelinden (Yöneticiler bölümü) eklenir.");
+  console.error("Hiç yönetici yoksa login.html'de admin / admin ile girip Yöneticiler'den ilk hesabı ekleyin.");
+  process.exit(1);
 }
 
-function readAdmin() {
-  try { return JSON.parse(fs.readFileSync(ADMIN_FILE, "utf8")); } catch { return null; }
+// ---------- Admin accounts: data/admin.json { users: [{ user, salt, hash, created, createdBy }] } ----------
+// Accounts are added only from the admin panel. While there is none, admin/admin signs in once to add
+// the first account (see DEFAULT_USER below).
+const USER_RE = /^[a-zA-Z0-9._-]{3,32}$/;
+function readAdmins() {
+  let d;
+  try { d = JSON.parse(fs.readFileSync(ADMIN_FILE, "utf8")); } catch { return []; }
+  if (d && Array.isArray(d.users)) return d.users.filter((u) => u && u.user && u.salt && u.hash);
+  return d && d.user && d.salt && d.hash ? [{ user: d.user, salt: d.salt, hash: d.hash }] : []; // older single-account file
 }
+function writeAdmins(users) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = ADMIN_FILE + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify({ users }, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, ADMIN_FILE);
+}
+const findAdmin = (users, name) => users.find((u) => u.user.toLowerCase() === String(name).toLowerCase());
+function checkPassword(account, password) {
+  // a dummy hash for unknown users keeps the timing the same
+  const salt = account ? account.salt : "0".repeat(32);
+  const given = Buffer.from(hashPassword(password, salt), "hex");
+  const expected = account ? Buffer.from(account.hash, "hex") : Buffer.alloc(64);
+  return crypto.timingSafeEqual(given, expected) && !!account;
+}
+function newPasswordFields(password) {
+  if (typeof password !== "string" || password.length < 8) throw httpError(400, "Şifre en az 8 karakter olmalı.");
+  if (password.length > 200) throw httpError(400, "Şifre en fazla 200 karakter olabilir.");
+  const salt = crypto.randomBytes(16).toString("hex");
+  return { salt, hash: hashPassword(password, salt) };
+}
+function validUser(name) {
+  const user = typeof name === "string" ? name.trim() : "";
+  if (!USER_RE.test(user)) throw httpError(400, "Kullanıcı adı 3–32 karakter olmalı; harf, rakam, nokta, alt çizgi ve tire kullanılabilir.");
+  return user;
+}
+const publicAdmin = (u) => ({ user: u.user, email: u.email || "", created: u.created || null, createdBy: u.createdBy || null, ref: u.ref || null, name: u.name || null });
+
+// ---------- Panel access for board members (Yönetim / Denetim Kurulu, Teknik Birim) ----------
+// A member's record can get a panel password. The account lives in data/admin.json (never in the public
+// content file) with ref "board:<id>"; the member signs in with their e-mail + password + the 6-digit code.
+// The account follows the record: a changed e-mail is taken over, a deleted record removes the account.
+const MEMBER_SECTIONS = { board: "Yönetim Kurulu", audit: "Denetim Kurulu", technical: "Teknik Birim" };
+function memberOf(ref) {
+  const m = /^(board|audit|technical):([a-z0-9]{6,20})$/.exec(String(ref || ""));
+  if (!m) return null;
+  const it = (readContent()[m[1]] || []).find((x) => x.id === m[2]);
+  return it ? { section: m[1], item: it } : null;
+}
+function renameSessions(from, to) {
+  sessions.forEach((s) => { if (s.user.toLowerCase() === from.toLowerCase()) s.user = to; });
+}
+function dropUserSessions(name) {
+  sessions.forEach((s, t) => { if (s.user.toLowerCase() === name.toLowerCase()) sessions.delete(t); });
+}
+// After a board section is saved: follow e-mail changes, remove accounts of deleted members
+function syncMemberAccounts() {
+  const admins = readAdmins();
+  let changed = false;
+  const keep = admins.filter((a) => {
+    if (!a.ref) return true;
+    const m = memberOf(a.ref);
+    if (!m) {
+      if (admins.length === 1) { delete a.ref; changed = true; return true; } // never remove the last account
+      dropUserSessions(a.user);
+      console.log(`Kurul kaydı silindiği için panel hesabı kaldırıldı: ${a.user}`);
+      changed = true;
+      return false;
+    }
+    const email = EMAIL_RE.test(m.item.email || "") ? m.item.email.toLowerCase() : "";
+    if (a.name !== m.item.name) { a.name = m.item.name; changed = true; }
+    if (email !== (a.email || "")) {
+      a.email = email;
+      if (email && !admins.some((o) => o !== a && o.user.toLowerCase() === email)) { renameSessions(a.user, email); a.user = email; }
+      changed = true;
+    }
+    return true;
+  });
+  if (changed) writeAdmins(keep);
+}
+const EMAIL_RE = /^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/;
+function validEmail(v) {
+  const email = typeof v === "string" ? v.trim().toLowerCase() : "";
+  if (!EMAIL_RE.test(email) || email.length > 120) throw httpError(400, "Geçerli bir e-posta adresi yazın (giriş kodu bu adrese gönderilir).");
+  return email;
+}
+const maskEmail = (e) => e.replace(/^(.)(.*)(@.*)$/, (m, a, b, c) => a + "*".repeat(Math.min(b.length, 6)) + c);
+
+// ---------- Login code (second step): 6 digits e-mailed to the admin, 10 minutes, 5 tries ----------
+const CODE_MS = 10 * 60 * 1000;
+const CODE_TRIES = 5;
+const challenges = new Map(); // id -> { user, code, expires, tries }
+function newChallenge(user) {
+  challenges.forEach((c, id) => { if (c.expires < Date.now() || c.user === user) challenges.delete(id); });
+  const id = crypto.randomBytes(24).toString("hex");
+  const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+  challenges.set(id, { user, code, expires: Date.now() + CODE_MS, tries: 0 });
+  return { id, code };
+}
+// First start: while there is no account at all, "admin" / "admin" signs in. That session can only add
+// the first real admin (Yöneticiler); as soon as an account exists, admin/admin stops working and its
+// sessions end, so from then on only the added management team can sign in.
+const DEFAULT_USER = "admin", DEFAULT_PASS = "admin";
+const isDefaultLogin = (user, password) =>
+  user.length === DEFAULT_USER.length && password.length === DEFAULT_PASS.length &&
+  crypto.timingSafeEqual(Buffer.from(user.toLowerCase()), Buffer.from(DEFAULT_USER)) &&
+  crypto.timingSafeEqual(Buffer.from(password), Buffer.from(DEFAULT_PASS));
+// API paths the default admin/admin session may use
+const SETUP_PATHS = new Set(["/api/me", "/api/admins", "/api/admins/add", "/api/logout"]);
 
 // ---------- Sessions & login throttling ----------
 const sessions = new Map(); // token -> { user, expires }
@@ -73,6 +171,7 @@ function getSession(req) {
   if (!m) return null;
   const s = sessions.get(m[1]);
   if (!s || s.expires < Date.now()) { sessions.delete(m[1]); return null; }
+  if (s.setup && readAdmins().length) { sessions.delete(m[1]); return null; } // admin/admin is gone
   s.expires = Date.now() + SESSION_MS; // sliding expiry
   return { token: m[1], ...s };
 }
@@ -100,10 +199,17 @@ function readJson(req, limit) {
     const chunks = [];
     req.on("data", (c) => {
       size += c.length;
-      if (size > limit) { reject(Object.assign(new Error("İstek çok büyük"), { status: 413 })); req.destroy(); return; }
+      // too big: answer 413 (the rest is read and dropped so the browser gets the reply;
+      // a sender that keeps going far beyond the limit is cut off)
+      if (size > limit) {
+        if (chunks.length || size - c.length <= limit) { chunks.length = 0; reject(Object.assign(new Error("İstek çok büyük"), { status: 413 })); }
+        if (size > limit * 4 + 1024 * 1024) req.destroy();
+        return;
+      }
       chunks.push(c);
     });
     req.on("end", () => {
+      if (size > limit) return;
       try { resolve(JSON.parse(Buffer.concat(chunks).toString("utf8"))); }
       catch { reject(Object.assign(new Error("Geçersiz JSON"), { status: 400 })); }
     });
@@ -183,7 +289,8 @@ function cleanEvent(e, i) {
       phone: contacts[0].phone,
       difficulty: e.difficulty,
       access: e.access,
-      participants: int(e.participants ?? 0, 0, 100000, "Katılımcı sayısı")
+      participants: int(e.participants ?? 0, 0, 100000, "Katılımcı sayısı"),
+      published: e.published === true // new activities stay off the site until the admin publishes them
     };
     if (e.capacity !== undefined && e.capacity !== null && e.capacity !== "") out.capacity = int(e.capacity, 1, 100000, "Kontenjan");
     const lead = langText(e.lead, 300, "Giriş cümlesi", false);
@@ -233,11 +340,24 @@ function writeDataFile(file, src) {
   fs.renameSync(tmp, file);
 }
 
+// Published activities go to js/events-data.js (public). Unpublished ones (new activities until the
+// admin publishes them, or old ones taken off the site) are kept privately in data/events-unpublished.json,
+// so they appear nowhere on the site: no card, no registration form, no gallery album.
+const UNPUBLISHED_FILE = path.join(DATA_DIR, "events-unpublished.json");
 function writeEvents(list, backup = true) {
   syncRegistered(list);
-  const src = "// Faaliyet verileri. admin.html (node server.js) bu dosyayı yeniden yazar; elle düzenlenebilir.\n" +
-    "// Alanların açıklaması: js/events.js başı.\n" +
-    "const events = " + JSON.stringify(list, null, 2) + ";\n";
+  const pub = [], hidden = [];
+  list.forEach((e) => {
+    const { published, ...rest } = e;
+    (published === false ? hidden : pub).push(rest);
+  });
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmpU = UNPUBLISHED_FILE + ".tmp";
+  fs.writeFileSync(tmpU, JSON.stringify(hidden, null, 1));
+  fs.renameSync(tmpU, UNPUBLISHED_FILE);
+  const src = "// Yayındaki faaliyetler. admin.html (node server.js) bu dosyayı yeniden yazar; elle düzenlenebilir.\n" +
+    "// Yayında olmayanlar data/events-unpublished.json dosyasındadır. Alanların açıklaması: js/events.js başı.\n" +
+    "const events = " + JSON.stringify(pub, null, 2) + ";\n";
   if (backup) return writeDataFile(EVENTS_FILE, src);
   const tmp = EVENTS_FILE + ".tmp"; // registrations: no backup per sign-up
   fs.writeFileSync(tmp, src);
@@ -248,15 +368,105 @@ function writeEvents(list, backup = true) {
 const { CONTENT_SCHEMA } = require("./js/content-schema.js");
 const CONTENT_FILE = path.join(ROOT, "js", "content-data.js");
 
+// Phone and e-mail of the board, audit board and technical unit are stored encrypted in
+// js/content-data.js (AES-256-GCM, same key as the T.C. numbers: data/secret.key). The server
+// decrypts them: the panel gets them from /api/content, the public pages from /api/people-contacts.
+const SECRET_SECTIONS = ["board", "audit", "technical"];
+const SECRET_FIELDS = ["phone", "email"];
+const isEnc = (v) => typeof v === "string" && v.startsWith(ENC_PREFIX);
+let contentWarned = false;
+function mapSecrets(all, fn) {
+  SECRET_SECTIONS.forEach((k) => (Array.isArray(all[k]) ? all[k] : []).forEach((it) => {
+    SECRET_FIELDS.forEach((f) => { if (typeof it[f] === "string" && it[f]) it[f] = fn(it[f]); });
+  }));
+  return all;
+}
+const encryptSecrets = (all) => mapSecrets(all, (v) => (isEnc(v) ? v : encryptTc(v)));
+const decryptSecrets = (all) => mapSecrets(all, (v) => {
+  if (!isEnc(v)) return v;
+  try { return decryptTc(v); } catch {
+    if (!contentWarned) console.error("Uyarı: kurul üyelerinin bazı iletişim bilgileri çözülemedi (şifreleme anahtarı farklı).");
+    contentWarned = true;
+    return v; // left encrypted: written back unchanged
+  }
+});
+function parseContent(src) {
+  return vm.runInNewContext(src + "\n;siteContent", {}, { timeout: 1000 });
+}
+const contentSource = (all) =>
+  "// Site içerikleri (yönetim paneli bölümleri). admin.html (node server.js) bu dosyayı yeniden yazar.\n" +
+  "// Alanların açıklaması: js/content-schema.js. Kurul üyelerinin telefon ve e-postaları şifrelidir (enc:v1:…).\n" +
+  "const siteContent = " + JSON.stringify(all, null, 2) + ";\n";
+
+// Decrypted content (for the server and the panel)
 function readContent() {
   const out = {};
   if (fs.existsSync(CONTENT_FILE)) {
-    const data = vm.runInNewContext(fs.readFileSync(CONTENT_FILE, "utf8") + "\n;siteContent", {}, { timeout: 1000 });
+    const data = parseContent(fs.readFileSync(CONTENT_FILE, "utf8"));
     Object.keys(CONTENT_SCHEMA).forEach((k) => { out[k] = Array.isArray(data && data[k]) ? data[k] : []; });
   } else {
     Object.keys(CONTENT_SCHEMA).forEach((k) => { out[k] = []; });
   }
+  return decryptSecrets(out);
+}
+// Public: only the decrypted phone / e-mail of the people sections, by id
+function peopleContacts() {
+  const all = readContent();
+  const out = {};
+  SECRET_SECTIONS.forEach((k) => {
+    out[k] = {};
+    all[k].forEach((it) => {
+      const c = {};
+      SECRET_FIELDS.forEach((f) => { if (it[f] && !isEnc(it[f])) c[f] = it[f]; });
+      if (Object.keys(c).length) out[k][it.id] = c;
+    });
+  });
   return out;
+}
+// Start-up: the home page sections (cover, about, safety rules, basic gear) start with the texts the
+// page had before they became editable (js/i18n.js), so the panel shows them ready to edit.
+// Only sections missing from content-data.js are filled; an emptied section stays empty.
+function seedHomeSections() {
+  if (!fs.existsSync(CONTENT_FILE)) return;
+  let raw;
+  try { raw = parseContent(fs.readFileSync(CONTENT_FILE, "utf8")) || {}; } catch { return; }
+  const missing = ["homeHero", "homeAbout", "safety", "basicGear"].filter((k) => !Array.isArray(raw[k]));
+  if (!missing.length) return;
+  let tr;
+  try { tr = vm.runInNewContext(fs.readFileSync(path.join(ROOT, "js", "i18n.js"), "utf8") + "\n;translations", {}, { timeout: 1000 }); } catch { return; }
+  const pair = (k) => ({ tr: tr.tr[k] || "", en: tr.en[k] || "" });
+  const numbered = (prefix) => Object.keys(tr.tr).filter((k) => new RegExp(`^${prefix}\\.\\d+$`).test(k))
+    .sort((a, b) => Number(a.split(".")[1]) - Number(b.split(".")[1]));
+  const defaults = {
+    homeHero: [{ id: newId(), title: pair("hero.title"), subtitle: pair("hero.subtitle"), buttonText: pair("hero.cta"), buttonLink: "#peaks" }],
+    homeAbout: [{ id: newId(), title: pair("about.title"), body: { tr: [tr.tr["about.text"] || ""], en: [tr.en["about.text"] || ""] } }],
+    safety: numbered("safety").map((k) => ({ id: newId(), text: pair(k) })),
+    basicGear: numbered("gear").map((k) => ({ id: newId(), text: pair(k) }))
+  };
+  const all = readContent();
+  missing.forEach((k) => { all[k] = defaults[k]; });
+  writeDataFile(CONTENT_FILE, contentSource(encryptSecrets(all)));
+  console.log(`Ana sayfa bölümleri panelden düzenlenebilir hale getirildi: ${missing.join(", ")}`);
+}
+
+// Start-up: encrypt plain phone / e-mail values left from older versions, also in the backups
+function encryptStoredContacts() {
+  const hasPlain = (data) => SECRET_SECTIONS.some((k) => (Array.isArray(data && data[k]) ? data[k] : [])
+    .some((it) => SECRET_FIELDS.some((f) => typeof it[f] === "string" && it[f] && !isEnc(it[f]))));
+  const files = [CONTENT_FILE].concat(fs.existsSync(BACKUP_DIR)
+    ? fs.readdirSync(BACKUP_DIR).filter((f) => /^content-data-.*\.js$/.test(f)).map((f) => path.join(BACKUP_DIR, f)) : []);
+  let n = 0;
+  files.forEach((file) => {
+    if (!fs.existsSync(file)) return;
+    let data;
+    try { data = parseContent(fs.readFileSync(file, "utf8")); } catch { return; }
+    if (!data || !hasPlain(data)) return;
+    const tmp = file + ".tmp";
+    fs.writeFileSync(tmp, contentSource(encryptSecrets(data)));
+    fs.renameSync(tmp, file);
+    n++;
+  });
+  if (n) console.log(`Kurul üyelerinin telefon/e-posta bilgileri şifrelendi (${n} dosya, yedekler dahil).`);
 }
 
 function cleanField(f, v) {
@@ -292,6 +502,11 @@ function cleanField(f, v) {
       if (s && !/^[0-9 ()+\-]{7,25}$/.test(s)) throw new Error(`${label} geçersiz`);
       return s;
     }
+    case "file": {
+      const s = str(v, 200, label, f.required);
+      if (s && !DOC_PATH_RE.test(s)) throw new Error(`${label} yolu geçersiz`);
+      return s;
+    }
     case "int":
       if (v === undefined || v === null || v === "") { if (f.required) throw new Error(`${label} zorunlu`); return null; }
       return int(v, f.min ?? 0, f.max ?? 1e9, label);
@@ -321,11 +536,8 @@ function cleanItem(section, item, i) {
 
 function writeContent(key, list) {
   const all = readContent();
-  all[key] = list;
-  writeDataFile(CONTENT_FILE,
-    "// Site içerikleri (yönetim paneli bölümleri). admin.html (node server.js) bu dosyayı yeniden yazar.\n" +
-    "// Alanların açıklaması: js/content-schema.js\n" +
-    "const siteContent = " + JSON.stringify(all, null, 2) + ";\n");
+  all[key] = JSON.parse(JSON.stringify(list)); // the caller keeps the plain list for its reply
+  writeDataFile(CONTENT_FILE, contentSource(encryptSecrets(all)));
 }
 
 // ---------- Image upload ----------
@@ -366,13 +578,24 @@ const PUBLIC_URL = (process.env.PUBLIC_URL || "").replace(/\/+$/, "");
 const MAX_PHOTOS_PER_EVENT = 3000;
 const uploadsByIp = new Map(); // ip -> { count, until }
 
+// All activities (published + unpublished), each with "published": true/false
 function readEvents() {
-  if (!fs.existsSync(EVENTS_FILE)) return [];
-  const list = vm.runInNewContext(fs.readFileSync(EVENTS_FILE, "utf8") + "\n;events", {}, { timeout: 1000 });
-  return Array.isArray(list) ? list : [];
+  let pub = [];
+  if (fs.existsSync(EVENTS_FILE)) {
+    const list = vm.runInNewContext(fs.readFileSync(EVENTS_FILE, "utf8") + "\n;events", {}, { timeout: 1000 });
+    if (Array.isArray(list)) pub = list;
+  }
+  let hidden = [];
+  try { const l = JSON.parse(fs.readFileSync(UNPUBLISHED_FILE, "utf8")); if (Array.isArray(l)) hidden = l; } catch { /* none yet */ }
+  return pub.map((e) => ({ ...e, published: true })).concat(hidden.map((e) => ({ ...e, published: false })));
 }
 function findEvent(id) {
   return typeof id === "string" && ID_RE.test(id) ? readEvents().find((e) => e.id === id) : null;
+}
+// Public endpoints (registration form, participants' photo upload) only know published activities
+function findPublicEvent(id) {
+  const e = findEvent(id);
+  return e && e.published ? e : null;
 }
 function readGallery() {
   if (!fs.existsSync(GALLERY_FILE)) return {};
@@ -509,16 +732,58 @@ function deletePhotos(eventId, ids) {
   return keep;
 }
 
+// Photos waiting for approval are kept until one week after the activity: then the participants'
+// upload link stops accepting photos and the photos nobody approved are deleted (hourly check).
+const PENDING_KEEP_DAYS = 7;
+function addDays(ymd, days) {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const t = new Date(y, m - 1, d + days);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+// last day photos can wait for approval (the activity date + 7 days)
+const pendingUntil = (ev) => addDays(ev.date, PENDING_KEEP_DAYS);
+const uploadsExpired = (ev) => localToday() > pendingUntil(ev);
+
+function purgeExpiredPending() {
+  const today = localToday();
+  const events = new Map(readEvents().map((e) => [e.id, e]));
+  const pending = readPending();
+  let removed = 0;
+  Object.keys(pending).forEach((id) => {
+    const ev = events.get(id);
+    const list = Array.isArray(pending[id]) ? pending[id] : [];
+    // deleted activity: one week after the photo was sent
+    const expired = (p) => (ev ? today > pendingUntil(ev) : Date.now() - Date.parse(p.at || 0) > PENDING_KEEP_DAYS * 86400000);
+    const keep = list.filter((p) => {
+      if (!expired(p) || !ID_RE.test(String(p.id))) return true;
+      fs.rmSync(path.join(PENDING_DIR, id, `${p.id}.jpg`), { force: true });
+      fs.rmSync(path.join(PENDING_DIR, id, `${p.id}-k.jpg`), { force: true });
+      removed++;
+      return false;
+    });
+    if (keep.length) pending[id] = keep;
+    else {
+      delete pending[id];
+      if (ID_RE.test(id)) fs.rmSync(path.join(PENDING_DIR, id), { recursive: true, force: true });
+    }
+  });
+  if (removed) {
+    writePending(pending);
+    console.log(`Faaliyetten 1 hafta geçti: onaylanmamış ${removed} fotoğraf silindi.`);
+  }
+}
+
 // Public part: check a QR link, upload with it (or as a logged-in admin)
 async function galleryPublic(req, res, pathname, session) {
   const ip = req.socket.remoteAddress;
   if (pathname === "/api/gallery/check" && req.method === "GET") {
     const q = new URL(req.url, "http://localhost").searchParams;
-    const ev = findEvent(q.get("e"));
+    const ev = findPublicEvent(q.get("e"));
     const link = ev && tokenOk(ev.id, q.get("k"));
     if (!link) return send(res, 403, { error: "invalid" });
     if (!link.open) return send(res, 403, { error: "closed" });
-    return send(res, 200, { id: ev.id, title: ev.title, date: ev.date, image: ev.image });
+    if (uploadsExpired(ev)) return send(res, 403, { error: "expired" });
+    return send(res, 200, { id: ev.id, title: ev.title, date: ev.date, image: ev.image, until: pendingUntil(ev) });
   }
   if (pathname === "/api/gallery/upload" && req.method === "POST") {
     if (!session) {
@@ -526,12 +791,13 @@ async function galleryPublic(req, res, pathname, session) {
       if (u && u.until > Date.now() && u.count >= 300) return send(res, 429, { error: "Çok fazla yükleme. Bir süre sonra tekrar deneyin." });
     }
     const body = await readJson(req, 10 * 1024 * 1024);
-    const ev = findEvent(body.event);
-    if (!ev) return send(res, 404, { error: "Faaliyet bulunamadı" });
+    const ev = session ? findEvent(body.event) : findPublicEvent(body.event);
+    if (!ev) return send(res, session ? 404 : 403, { error: session ? "Faaliyet bulunamadı" : "invalid" });
     if (!session) {
       const link = tokenOk(ev.id, body.token);
       if (!link) return send(res, 403, { error: "invalid" });
       if (!link.open) return send(res, 403, { error: "closed" });
+      if (uploadsExpired(ev)) return send(res, 403, { error: "expired" });
       const u = uploadsByIp.get(ip);
       uploadsByIp.set(ip, u && u.until > Date.now() ? { count: u.count + 1, until: u.until } : { count: 1, until: Date.now() + 60 * 60 * 1000 });
     }
@@ -593,14 +859,106 @@ const REG_FILE = path.join(DATA_DIR, "registrations.json");
 const regsByIp = new Map(); // ip -> { count, until }
 const ASK = ["off", "optional", "required"];
 
+// T.C. numbers (and the board members' phone / e-mail in js/content-data.js) are encrypted on disk
+// with AES-256-GCM: "enc:v1:<iv>:<tag>:<ciphertext>" (base64).
+// Key: TC_KEY env (64 hex characters) or data/secret.key, created on first use.
+// Without the key the encrypted values cannot be recovered, so back up data/secret.key separately.
+const KEY_FILE = path.join(DATA_DIR, "secret.key");
+const ENC_PREFIX = "enc:v1:";
+let tcKey = null;
+function getTcKey() {
+  if (tcKey) return tcKey;
+  const env = process.env.TC_KEY;
+  if (env) {
+    if (!/^[0-9a-fA-F]{64}$/.test(env)) throw new Error("TC_KEY 64 karakterlik hex olmalı");
+    return (tcKey = Buffer.from(env, "hex"));
+  }
+  try {
+    const hex = fs.readFileSync(KEY_FILE, "utf8").trim();
+    if (/^[0-9a-f]{64}$/i.test(hex)) return (tcKey = Buffer.from(hex, "hex"));
+    throw new Error(`${KEY_FILE} bozuk`);
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
+  }
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const key = crypto.randomBytes(32);
+  fs.writeFileSync(KEY_FILE, key.toString("hex") + "\n", { mode: 0o600, flag: "wx" });
+  console.log(`T.C. şifreleme anahtarı oluşturuldu: ${KEY_FILE} (bu dosyayı ayrıca yedekleyin)`);
+  return (tcKey = key);
+}
+function encryptTc(plain) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", getTcKey(), iv);
+  const data = Buffer.concat([c.update(plain, "utf8"), c.final()]);
+  return ENC_PREFIX + [iv, c.getAuthTag(), data].map((b) => b.toString("base64")).join(":");
+}
+function decryptTc(stored) {
+  const [iv, tag, data] = stored.slice(ENC_PREFIX.length).split(":").map((x) => Buffer.from(x, "base64"));
+  const d = crypto.createDecipheriv("aes-256-gcm", getTcKey(), iv);
+  d.setAuthTag(tag);
+  return Buffer.concat([d.update(data), d.final()]).toString("utf8");
+}
+
+let tcWarned = false;
 function readRegs() {
-  try { const l = JSON.parse(fs.readFileSync(REG_FILE, "utf8")); return Array.isArray(l) ? l : []; } catch { return []; }
+  let list;
+  try { list = JSON.parse(fs.readFileSync(REG_FILE, "utf8")); } catch { return []; }
+  if (!Array.isArray(list)) return [];
+  list.forEach((r) => {
+    if (typeof r.tc !== "string" || !r.tc.startsWith(ENC_PREFIX)) return; // older plain entries: encrypted on next write
+    try {
+      r.tc = decryptTc(r.tc);
+    } catch {
+      // wrong or missing key: keep the ciphertext untouched so it is written back as it was
+      r.tcEnc = r.tc;
+      delete r.tc;
+      if (!tcWarned) console.error("Uyarı: bazı T.C. numaraları çözülemedi (şifreleme anahtarı farklı).");
+      tcWarned = true;
+    }
+  });
+  return list;
 }
 function writeRegs(list) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+  const out = list.map((r) => {
+    const x = { ...r };
+    if (x.tcEnc) { x.tc = x.tcEnc; delete x.tcEnc; } else if (x.tc) x.tc = encryptTc(x.tc);
+    return x;
+  });
   const tmp = REG_FILE + ".tmp";
-  fs.writeFileSync(tmp, JSON.stringify(list, null, 1));
+  fs.writeFileSync(tmp, JSON.stringify(out, null, 1));
   fs.renameSync(tmp, REG_FILE);
+}
+
+// After an activity's date has passed, the T.C. and phone numbers of its participants are deleted
+// (form registrations and non-form rows). Runs at start-up and every hour. Registrations of deleted
+// activities are treated the same way. Plain T.C. numbers from older versions get encrypted here too.
+function purgePastPersonalData() {
+  const today = localToday();
+  const dates = new Map(readEvents().map((e) => [e.id, e.date]));
+  const past = (id) => !dates.has(id) || dates.get(id) < today;
+  let raw = [];
+  try { raw = JSON.parse(fs.readFileSync(REG_FILE, "utf8")); } catch { /* none yet */ }
+  const hasPlain = Array.isArray(raw) && raw.some((r) => typeof r.tc === "string" && r.tc && !r.tc.startsWith(ENC_PREFIX));
+  const regs = readRegs();
+  let removed = 0;
+  regs.forEach((r) => {
+    if (!past(r.event) || !(r.tc || r.tcEnc || r.phone)) return;
+    delete r.tc; delete r.tcEnc; delete r.phone;
+    r.piiRemovedAt = new Date().toISOString();
+    removed++;
+  });
+  if (removed || hasPlain) writeRegs(regs);
+
+  const m = readManual();
+  let manualRemoved = 0;
+  Object.keys(m).forEach((id) => {
+    if (!past(id) || !Array.isArray(m[id])) return;
+    m[id].forEach((s) => { if (s.phone) { delete s.phone; manualRemoved++; } });
+    if (!m[id].some((s) => s.name)) delete m[id];
+  });
+  if (manualRemoved) writeManual(m);
+  if (removed || manualRemoved) console.log(`Tarihi geçen faaliyetler: ${removed + manualRemoved} katılımcının T.C./telefon bilgisi silindi.`);
 }
 // "registered" in events-data.js always comes from the registrations file, never from the client
 function syncRegistered(list) {
@@ -644,7 +1002,7 @@ function regFields(ev, body) {
   if (!/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(email) || email.length > 120) fail("E-posta adresi geçersiz.");
   let tc = "";
   if (form.tc !== "off") {
-    tc = s(body.tc, 11).replace(/\s/g, "");
+    tc = (typeof body.tc === "string" ? body.tc.replace(/\s/g, "") : "").slice(0, 12); // official checksum below
     if (form.tc === "required" && !tc) fail("T.C. kimlik numarası zorunlu.");
     if (tc && !tcValid(tc)) fail("T.C. kimlik numarası geçersiz.");
   }
@@ -666,7 +1024,7 @@ function regFields(ev, body) {
 function saveReg(ev, f, extra) {
   const regs = readRegs();
   const dup = regs.some((r) => r.event === ev.id &&
-    (r.email === f.email || r.phone.replace(/\D/g, "").slice(-10) === f.digits.slice(-10) || (f.tc && r.tc === f.tc)));
+    (r.email === f.email || (r.phone || "").replace(/\D/g, "").slice(-10) === f.digits.slice(-10) || (f.tc && r.tc === f.tc)));
   if (dup) throw httpError(409, "duplicate");
   const reg = { id: newId(), event: ev.id, name: f.name, phone: f.phone, email: f.email, at: new Date().toISOString(), ...extra };
   if (f.tc) reg.tc = f.tc;
@@ -681,7 +1039,7 @@ function saveReg(ev, f, extra) {
 
 // Public form: only while the activity is open for registration
 function register(body, ip) {
-  const ev = findEvent(body.event);
+  const ev = findPublicEvent(body.event);
   if (!ev) throw httpError(404, "Faaliyet bulunamadı");
   const today = localToday();
   if (!formOf(ev).open) throw httpError(409, "closed");
@@ -697,6 +1055,92 @@ function register(body, ip) {
 
   saveReg(ev, f, { consentText: consentText(f.tcAsked) });
   return { ok: true, remaining: Number.isFinite(seatsLeft(ev)) ? seatsLeft(ev) : null };
+}
+
+// Participant cancels their own registration (kayit.html → "Kaydımı iptal et"): phone number AND the
+// e-mail used when registering must match the same registration, so nobody can remove someone else
+// just by knowing a phone number. Possible until the activity day; the place becomes free again.
+const cancelByIp = new Map(); // ip -> { count, until }
+async function cancelRegistration(body, ip) {
+  const u = cancelByIp.get(ip);
+  if (u && u.until > Date.now() && u.count >= 10) throw httpError(429, "Çok fazla deneme. Bir süre sonra tekrar deneyin.");
+  cancelByIp.set(ip, u && u.until > Date.now() ? { count: u.count + 1, until: u.until } : { count: 1, until: Date.now() + 60 * 60 * 1000 });
+  const ev = findPublicEvent(body.event);
+  if (!ev) throw httpError(404, "Faaliyet bulunamadı");
+  if (ev.date < localToday()) throw httpError(409, "past");
+  const digits = (typeof body.phone === "string" ? body.phone : "").replace(/\D/g, "");
+  const email = (typeof body.email === "string" ? body.email : "").trim().toLowerCase();
+  if (digits.length < 10 || !EMAIL_RE.test(email)) throw httpError(400, "fields");
+  const regs = readRegs();
+  const mine = regs.filter((r) => r.event === ev.id && r.phone && (r.phone.replace(/\D/g, "").slice(-10) === digits.slice(-10)) &&
+    String(r.email || "").toLowerCase() === email);
+  if (!mine.length) throw httpError(404, "notfound");
+  const ids = new Set(mine.map((r) => r.id));
+  writeRegs(regs.filter((r) => !ids.has(r.id)));
+  writeEvents(readEvents(), false); // remaining places on the public pages
+  cancelByIp.delete(ip);
+  console.log(`Katılımcı kaydını iptal etti: ${mine[0].name} — ${ev.title.tr || ev.id}`);
+  // confirmation e-mail when the mail service works (failure does not undo the cancellation)
+  const cfg = mailConfig();
+  if (cfg) {
+    smtpSend(cfg, {
+      to: mine[0].email,
+      subject: `Kaydınız iptal edildi: ${ev.title.tr || ""}`,
+      text: `Merhaba ${mine[0].name},\n\n"${ev.title.tr || ""}" (${ev.date}) faaliyetine kaydınız isteğiniz üzerine iptal edildi.\n\nBu işlemi siz yapmadıysanız lütfen faaliyet sorumlusuyla iletişime geçin.`
+    }).catch((err) => console.error("İptal e-postası gönderilemedi:", err.message));
+  }
+  const fresh = findPublicEvent(ev.id) || ev;
+  return { ok: true, name: mine[0].name, remaining: Number.isFinite(seatsLeft(fresh)) ? seatsLeft(fresh) : null };
+}
+
+// "Kayıtlarım" page (kayitlarim.html): a participant lists every activity they registered for with the
+// same phone number + e-mail, and removes the registrations of activities that have not happened yet.
+// Only what the person entered themselves is returned (never the T.C. number).
+const lookupByIp = new Map(); // ip -> { count, until }
+function participantRegs(body, ip) {
+  const u = lookupByIp.get(ip);
+  if (u && u.until > Date.now() && u.count >= 30) throw httpError(429, "Çok fazla deneme. Bir süre sonra tekrar deneyin.");
+  lookupByIp.set(ip, u && u.until > Date.now() ? { count: u.count + 1, until: u.until } : { count: 1, until: Date.now() + 60 * 60 * 1000 });
+  const digits = (typeof body.phone === "string" ? body.phone : "").replace(/\D/g, "");
+  const email = (typeof body.email === "string" ? body.email : "").trim().toLowerCase();
+  if (digits.length < 10 || digits.length > 13 || !EMAIL_RE.test(email)) throw httpError(400, "fields");
+  const regs = readRegs();
+  const mine = regs.filter((r) => r.phone && r.phone.replace(/\D/g, "").slice(-10) === digits.slice(-10) && String(r.email || "").toLowerCase() === email);
+  return { regs, mine };
+}
+function myRegistrations(body, ip) {
+  const { mine } = participantRegs(body, ip);
+  const events = new Map(readEvents().map((e) => [e.id, e]));
+  const today = localToday();
+  const list = mine.map((r) => {
+    const ev = events.get(r.event);
+    return {
+      id: r.id, event: r.event, at: r.at, stop: r.stop || "",
+      title: ev ? ev.title : null, date: ev ? ev.date : null, image: ev && ev.published ? ev.image : null,
+      published: !!(ev && ev.published),
+      canCancel: !!(ev && ev.date >= today)
+    };
+  }).sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  return { registrations: list };
+}
+function cancelMyRegistration(body, ip) {
+  const { regs, mine } = participantRegs(body, ip);
+  const reg = mine.find((r) => r.id === body.id);
+  if (!reg) throw httpError(404, "notfound");
+  const ev = readEvents().find((e) => e.id === reg.event);
+  if (!ev || ev.date < localToday()) throw httpError(409, "past");
+  writeRegs(regs.filter((r) => r.id !== reg.id));
+  writeEvents(readEvents(), false); // remaining places on the public pages
+  console.log(`Katılımcı kaydını iptal etti (Kayıtlarım): ${reg.name} — ${ev.title.tr || ev.id}`);
+  const cfg = mailConfig();
+  if (cfg) {
+    smtpSend(cfg, {
+      to: reg.email,
+      subject: `Kaydınız iptal edildi: ${ev.title.tr || ""}`,
+      text: `Merhaba ${reg.name},\n\n"${ev.title.tr || ""}" (${ev.date}) faaliyetine kaydınız isteğiniz üzerine iptal edildi.\n\nBu işlemi siz yapmadıysanız lütfen faaliyet sorumlusuyla iletişime geçin.`
+    }).catch((err) => console.error("İptal e-postası gönderilemedi:", err.message));
+  }
+  return myRegistrations(body, ip);
 }
 
 // Admin panel → Katılımcılar → "+ Katılımcı ekle": also when the form is closed or the deadline
@@ -723,13 +1167,36 @@ const MESSAGES_FILE = path.join(DATA_DIR, "messages.json");
 const MAIL_FILE = path.join(DATA_DIR, "mail.json");
 const contactByIp = new Map();
 
+// data/mail.json as saved (the password is encrypted: "enc:v1:…", older files may have it plain)
+function readMailFile() {
+  try { const c = JSON.parse(fs.readFileSync(MAIL_FILE, "utf8")); return c && typeof c === "object" ? c : {}; } catch { return {}; }
+}
+function writeMailFile(c) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const out = { ...c };
+  if (out.pass && !isEnc(out.pass)) out.pass = encryptTc(out.pass);
+  const tmp = MAIL_FILE + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(out, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, MAIL_FILE);
+}
+function mailPass(c) {
+  if (!c.pass) return "";
+  if (!isEnc(c.pass)) return c.pass;
+  try { return decryptTc(c.pass); } catch { console.error("E-posta şifresi çözülemedi (şifreleme anahtarı farklı)."); return ""; }
+}
+// Two-step login is on when the settings work and were confirmed by a successful test e-mail
+function mailVerified() {
+  return !!mailConfig() && readMailFile().verified === true;
+}
+const DEFAULT_SENDER = "Manisa Dağcılık"; // name shown as the sender of every e-mail
+const SMTP_ENV = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASS", "SMTP_FROM", "SMTP_SECURE"];
 function mailConfig() {
-  let c = {};
-  try { c = JSON.parse(fs.readFileSync(MAIL_FILE, "utf8")); } catch {}
+  const c = readMailFile();
   const env = process.env;
   const cfg = {
+    fromName: c.fromName || DEFAULT_SENDER,
     host: env.SMTP_HOST || c.host, port: Number(env.SMTP_PORT || c.port || 465),
-    user: env.SMTP_USER || c.user, pass: env.SMTP_PASS || c.pass, from: env.SMTP_FROM || c.from || env.SMTP_USER || c.user,
+    user: env.SMTP_USER || c.user, pass: env.SMTP_PASS || mailPass(c), from: env.SMTP_FROM || c.from || env.SMTP_USER || c.user,
     secure: env.SMTP_SECURE || c.secure, // "tls" (465), "starttls" (587); "none" only for local tests
     insecureTls: c.insecureTls === true // tests with a self-signed certificate only
   };
@@ -808,7 +1275,7 @@ function smtpSend(cfg, { to, replyTo, subject, text }) {
       await cmd("DATA", 354);
       const body = b64(text).replace(/.{1,76}/g, (line) => line + "\r\n");
       const headers = [
-        `From: ${enc("Web Sitesi")} <${clean(cfg.from)}>`,
+        `From: ${enc(clean(cfg.fromName || DEFAULT_SENDER))} <${clean(cfg.from)}>`,
         `To: <${clean(to)}>`,
         replyTo ? `Reply-To: <${clean(replyTo)}>` : "",
         `Subject: ${enc(clean(subject))}`,
@@ -847,7 +1314,7 @@ async function contact(body, ip) {
     try {
       await smtpSend(cfg, {
         to, replyTo: email,
-        subject: `Web sitesi iletişim formu: ${name}`,
+        subject: `Manisa Dağcılık iletişim formu: ${name}`,
         text: `Gönderen: ${name}\nE-posta: ${email}\nTarih: ${new Date().toLocaleString("tr-TR")}\n\n${message}\n\n— Bu mesaj web sitesindeki iletişim formundan gönderildi. Yanıtlamak için "Yanıtla"yı kullanabilirsiniz.`
       });
       msg.mailedTo = to;
@@ -902,6 +1369,154 @@ function saveManual(body) {
   return { slots, events: readEvents() };
 }
 
+// ---------- E-mail service settings (admin panel → E-posta Ayarları) ----------
+// SMTP account used for the contact form and the login codes. The password is never sent back to
+// the browser; leaving it empty when saving keeps the current one.
+function mailSettingsView() {
+  const c = readMailFile();
+  const cfg = mailConfig();
+  return {
+    host: c.host || "", port: c.port || "", user: c.user || "", from: c.from || "", secure: c.secure || "",
+    fromName: c.fromName || DEFAULT_SENDER,
+    hasPass: !!mailPass(c), saved: !!(c.host || c.user), configured: !!cfg,
+    verified: !!cfg && c.verified === true, verifiedAt: c.verifiedAt || null,
+    noEmail: readAdmins().filter((a) => !a.email).map((a) => a.user), // could not sign in with verification on
+    env: SMTP_ENV.filter((k) => process.env[k]), // environment variables override the saved values
+    effective: cfg ? { host: cfg.host, port: cfg.port, user: cfg.user, from: cfg.from, fromName: cfg.fromName } : null,
+    contactTo: contactEmail()
+  };
+}
+function saveMailSettings(body, user) {
+  const s = (v, max) => (typeof v === "string" ? v.trim() : "").slice(0, max + 1);
+  const host = s(body.host, 253);
+  if (!/^[A-Za-z0-9.-]{1,253}$/.test(host) || host.startsWith(".") || host.endsWith(".")) throw httpError(400, "SMTP sunucusu geçersiz (örn. smtp.gmail.com).");
+  const port = Number(body.port);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw httpError(400, "Port 1–65535 arasında olmalı (genelde 465 veya 587).");
+  const login = s(body.user, 200);
+  if (!login || /[\r\n]/.test(login)) throw httpError(400, "Kullanıcı adı gerekli (genelde e-posta adresinin kendisi).");
+  const from = s(body.from, 120) || (EMAIL_RE.test(login) ? login : "");
+  if (!EMAIL_RE.test(from)) throw httpError(400, "Gönderen adresi geçerli bir e-posta olmalı.");
+  const secure = ["", "tls", "starttls"].includes(body.secure) ? body.secure : "";
+  const fromName = s(body.fromName, 80).replace(/[\r\n"<>]/g, "") || DEFAULT_SENDER;
+  const old = readMailFile();
+  const pass = typeof body.pass === "string" && body.pass ? body.pass : mailPass(old);
+  if (!pass) throw httpError(400, "Şifre gerekli (Gmail için uygulama şifresi).");
+  if (pass.length > 500 || /[\r\n]/.test(pass)) throw httpError(400, "Şifre geçersiz.");
+  const next = { host, port, user: login, pass, from, fromName };
+  if (secure) next.secure = secure;
+  if (old.insecureTls === true) next.insecureTls = true;
+  next.updated = new Date().toISOString();
+  next.updatedBy = user;
+  writeMailFile(next);
+  console.log(`E-posta ayarları kaydedildi: ${login} (${host}:${port}) — ${user}`);
+}
+// Start-up: encrypt a plain password left by older versions / --set-mail
+function encryptMailPassword() {
+  const c = readMailFile();
+  if (c.pass && !isEnc(c.pass)) { writeMailFile(c); console.log("E-posta şifresi şifrelendi (data/mail.json)."); }
+}
+
+// ---------- Blocked IPs (admin panel → Engellenen IP'ler) ----------
+// 1) fail2ban on the host (Linux): "fail2ban-client status [jail]" lists the jails and their banned IPs,
+//    "fail2ban-client set <jail> unbanip <ip>" lifts a ban. fail2ban needs root: run the server as root or
+//    set FAIL2BAN_SUDO=1 with a sudoers rule for fail2ban-client. FAIL2BAN_CLIENT = path of the command.
+// 2) The site's own temporary blocks (wrong logins / login codes, form and upload limits), kept in memory.
+const F2B_CLIENT = process.env.FAIL2BAN_CLIENT || "fail2ban-client";
+const F2B_SUDO = process.env.FAIL2BAN_SUDO === "1";
+const JAIL_RE = /^[A-Za-z0-9_.@-]{1,64}$/;
+const validBanIp = (ip) => {
+  if (typeof ip !== "string") return false;
+  const [addr, bits, extra] = ip.split("/");
+  if (extra !== undefined || !require("net").isIP(addr)) return false;
+  return bits === undefined || (/^\d{1,3}$/.test(bits) && Number(bits) <= (addr.includes(":") ? 128 : 32));
+};
+function f2b(args) {
+  const [cmd, list] = F2B_SUDO ? ["sudo", ["-n", F2B_CLIENT, ...args]] : [F2B_CLIENT, args];
+  return new Promise((resolve, reject) => {
+    require("child_process").execFile(cmd, list, { timeout: 15000, windowsHide: true, maxBuffer: 4 * 1024 * 1024 }, (err, stdout, stderr) => {
+      if (!err) return resolve(String(stdout));
+      const text = String(stderr || stdout || err.message).trim();
+      let msg;
+      if (err.code === "ENOENT") msg = process.platform === "win32"
+        ? "fail2ban yalnızca Linux sunucularda çalışır; bu bilgisayar Windows olduğu için fail2ban listesi boş. Site Linux sunucuya taşındığında burada görünür. Aşağıdaki \"Sitenin kendi engelleri\" Windows'ta da çalışır."
+        : "fail2ban bu sunucuda kurulu değil (fail2ban-client bulunamadı). Kurulum: sudo apt install fail2ban";
+      else if (/permission|izin|denied|password is required|sudo/i.test(text)) msg = "fail2ban'a erişim yetkisi yok. Sunucuyu root olarak çalıştırın ya da FAIL2BAN_SUDO=1 ile sudo kuralı tanımlayın.";
+      else if (/not running|connect|socket/i.test(text)) msg = "fail2ban servisi çalışmıyor (fail2ban-server).";
+      else msg = "fail2ban hatası: " + text.slice(0, 300);
+      reject(httpError(502, msg));
+    });
+  });
+}
+// "|- Jail list:\tsshd, nginx" / "`- Banned IP list:\t1.2.3.4 5.6.7.8"
+const f2bField = (out, label) => {
+  const m = new RegExp(`${label}:\\s*(.*)$`, "mi").exec(out);
+  return m ? m[1].trim() : "";
+};
+function parseJails(out) {
+  return f2bField(out, "Jail list").split(/[,\s]+/).filter((j) => JAIL_RE.test(j));
+}
+function parseJail(name, out) {
+  const num = (label) => Number(f2bField(out, label)) || 0;
+  return {
+    name,
+    banned: f2bField(out, "Banned IP list").split(/\s+/).filter(validBanIp),
+    currentlyFailed: num("Currently failed"),
+    totalFailed: num("Total failed"),
+    currentlyBanned: num("Currently banned"),
+    totalBanned: num("Total banned")
+  };
+}
+async function fail2banStatus() {
+  try {
+    const jails = parseJails(await f2b(["status"]));
+    const list = [];
+    for (const j of jails) list.push(parseJail(j, await f2b(["status", j])));
+    return { available: true, jails: list };
+  } catch (err) {
+    return { available: false, error: err.message, jails: [] };
+  }
+}
+// The site's own blocks: only entries that are blocking right now
+const APP_LIMITS = [
+  { key: "login", label: "Yönetici girişi (hatalı şifre / giriş kodu)", map: () => failures, max: 5 },
+  { key: "register", label: "Kayıt formu (çok fazla kayıt)", map: () => regsByIp, max: 20 },
+  { key: "contact", label: "İletişim formu (çok fazla mesaj)", map: () => contactByIp, max: 5 },
+  { key: "cancel", label: "Kayıt iptali (çok fazla deneme)", map: () => cancelByIp, max: 10 },
+  { key: "lookup", label: "Kayıtlarım sorgusu (çok fazla deneme)", map: () => lookupByIp, max: 30 },
+  { key: "upload", label: "Galeri yükleme (çok fazla fotoğraf)", map: () => uploadsByIp, max: 300 }
+];
+function appBlocks() {
+  const now = Date.now();
+  const out = [];
+  APP_LIMITS.forEach((l) => l.map().forEach((v, ip) => {
+    if (v.until > now && v.count >= l.max) out.push({ kind: l.key, label: l.label, ip, count: v.count, until: new Date(v.until).toISOString() });
+  }));
+  return out.sort((a, b) => a.until.localeCompare(b.until));
+}
+async function bansApi(req, res, pathname, session) {
+  if (pathname === "/api/bans" && req.method === "GET") {
+    return send(res, 200, { fail2ban: await fail2banStatus(), app: appBlocks() });
+  }
+  if (pathname === "/api/bans/unban" && req.method === "POST") {
+    const body = await readJson(req, 4096);
+    if (!validBanIp(body.ip)) throw httpError(400, "Geçersiz IP adresi");
+    if (body.source === "app") {
+      const l = APP_LIMITS.find((x) => x.key === body.kind);
+      if (!l) throw httpError(400, "Geçersiz engel türü");
+      l.map().delete(body.ip);
+      console.log(`Engel kaldırıldı (${l.key}): ${body.ip} — ${session.user}`);
+    } else if (body.source === "fail2ban") {
+      if (typeof body.jail !== "string" || !JAIL_RE.test(body.jail)) throw httpError(400, "Geçersiz jail adı");
+      await f2b(["set", body.jail, "unbanip", body.ip]);
+      console.log(`fail2ban engeli kaldırıldı (${body.jail}): ${body.ip} — ${session.user}`);
+    } else {
+      throw httpError(400, "Geçersiz istek");
+    }
+    return send(res, 200, { fail2ban: await fail2banStatus(), app: appBlocks() });
+  }
+  return null;
+}
+
 // ---------- Files (admin panel → Dosyalar) ----------
 // Uploaded files are private: data/dosyalar/<id>.<ext>, list in data/files.json.
 // "Public" files are also copied to dosyalar/<id>-<name>.<ext> so the site (even on a static host) can link them.
@@ -944,6 +1559,23 @@ const slugName = (s) => {
   const tr = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u", Ç: "c", Ğ: "g", İ: "i", I: "i", Ö: "o", Ş: "s", Ü: "u" };
   return s.replace(/[çğıöşüÇĞİIÖŞÜ]/g, (c) => tr[c]).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 50) || "dosya";
 };
+// Documents attached to corporate pages (KVKK, bylaws, license, pre-license): public files in dosyalar/kurumsal/
+const DOC_DIR = path.join(ROOT, "dosyalar", "kurumsal");
+const DOC_TYPES = ["pdf", "doc", "docx", "odt", "jpg", "jpeg", "png"];
+const DOC_PATH_RE = /^dosyalar\/kurumsal\/[a-z0-9-]+\.(pdf|docx?|odt|jpe?g|png)$/;
+async function uploadDoc(req) {
+  const q = new URL(req.url, "http://localhost").searchParams;
+  const name = (q.get("name") || "").trim().slice(0, 120);
+  const ext = (name.split(".").pop() || "").toLowerCase();
+  if (!name || !DOC_TYPES.includes(ext)) throw httpError(400, "Bu dosya türü eklenemez. İzin verilenler: PDF, Word (DOC, DOCX), OpenOffice (ODT), JPG, PNG.");
+  const buf = await readRaw(req, MAX_FILE);
+  if (!buf.length) throw httpError(400, "Dosya boş");
+  if (!FILE_TYPES[ext].check(buf)) throw httpError(400, `Dosyanın içeriği .${ext} uzantısıyla uyuşmuyor`);
+  fs.mkdirSync(DOC_DIR, { recursive: true });
+  const file = `${slugName(name.replace(/\.[^.]*$/, ""))}-${newId()}.${ext === "jpeg" ? "jpg" : ext}`;
+  fs.writeFileSync(path.join(DOC_DIR, file), buf);
+  return { path: `dosyalar/kurumsal/${file}`, size: buf.length };
+}
 const publicPath = (f) => `dosyalar/${f.id}-${slugName(f.name.replace(/\.[^.]*$/, ""))}.${f.ext}`;
 
 // Raw request body (the file itself, not JSON)
@@ -953,10 +1585,14 @@ function readRaw(req, limit) {
     const chunks = [];
     req.on("data", (c) => {
       size += c.length;
-      if (size > limit) { reject(httpError(413, "Dosya 20 MB'tan büyük")); req.destroy(); return; }
+      if (size > limit) {
+        if (size - c.length <= limit) { chunks.length = 0; reject(httpError(413, "Dosya 20 MB'tan büyük")); }
+        if (size > limit * 4) req.destroy();
+        return;
+      }
       chunks.push(c);
     });
-    req.on("end", () => resolve(Buffer.concat(chunks)));
+    req.on("end", () => { if (size <= limit) resolve(Buffer.concat(chunks)); });
     req.on("error", reject);
   });
 }
@@ -1061,23 +1697,88 @@ async function api(req, res, pathname) {
     if (f && f.count >= 5 && f.until > Date.now()) {
       return send(res, 429, { error: "Çok fazla hatalı deneme. 15 dakika sonra tekrar deneyin." });
     }
-    const admin = readAdmin();
-    if (!admin) return send(res, 503, { error: "Yönetici hesabı yok. Sunucuda: node server.js --set-password <kullanici> <sifre>" });
+    const admins = readAdmins();
     const body = await readJson(req, 4096);
-    const user = typeof body.user === "string" ? body.user : "";
+    const user = typeof body.user === "string" ? body.user.trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
-    const given = Buffer.from(hashPassword(password, admin.salt), "hex");
-    const ok = crypto.timingSafeEqual(given, Buffer.from(admin.hash, "hex")) && user === admin.user;
-    if (!ok) {
+    if (!admins.length) {
+      if (!isDefaultLogin(user, password)) {
+        const cur = failures.get(ip);
+        failures.set(ip, { count: cur && cur.until > Date.now() ? cur.count + 1 : 1, until: Date.now() + 15 * 60 * 1000 });
+        return send(res, 401, { error: "Kullanıcı adı veya şifre hatalı" });
+      }
+      failures.delete(ip);
+      const token = crypto.randomBytes(32).toString("hex");
+      sessions.set(token, { user: DEFAULT_USER, setup: true, expires: Date.now() + SESSION_MS });
+      console.log(`İlk kurulum: admin/admin ile giriş yapıldı (${ip}). Bir yönetici eklenince bu hesap silinecek.`);
+      return send(res, 200, { user: DEFAULT_USER, setup: true }, { "Set-Cookie": cookie(token, SESSION_MS / 1000) });
+    }
+    // user name or e-mail (board members sign in with their e-mail)
+    const admin = findAdmin(admins, user) || admins.find((a) => a.email && a.email.toLowerCase() === user.toLowerCase()) || null;
+    if (!checkPassword(admin, password)) {
       const cur = failures.get(ip);
       const count = cur && cur.until > Date.now() ? cur.count + 1 : 1;
       failures.set(ip, { count, until: Date.now() + 15 * 60 * 1000 });
       return send(res, 401, { error: "Kullanıcı adı veya şifre hatalı" });
     }
+    // E-mail verification (two-step login) is on only when the mail server settings are saved AND
+    // confirmed (a test e-mail went through). Off: user name + password are enough.
+    if (!mailVerified()) {
+      failures.delete(ip);
+      const token = crypto.randomBytes(32).toString("hex");
+      sessions.set(token, { user: admin.user, expires: Date.now() + SESSION_MS });
+      return send(res, 200, { user: admin.user }, { "Set-Cookie": cookie(token, SESSION_MS / 1000) });
+    }
+    // On: nobody gets in without the code sent to their e-mail
+    if (!admin.email) {
+      return send(res, 403, { error: "Hesabınızda e-posta adresi yok, bu yüzden doğrulama kodu gönderilemiyor. Başka bir yöneticiden Yöneticiler bölümünde e-posta adresinizi eklemesini isteyin." });
+    }
+    const { id, code } = newChallenge(admin.user);
+    try {
+      await smtpSend(mailConfig(), {
+        to: admin.email,
+        subject: `Yönetim paneli giriş kodu: ${code}`,
+        text: `Yönetim paneline giriş kodunuz: ${code}
+
+Kod 10 dakika geçerlidir. Bu girişi siz yapmadıysanız şifrenizi hemen değiştirin.
+
+Kullanıcı: ${admin.user}
+Tarih: ${new Date().toLocaleString("tr-TR")}`
+      });
+    } catch (err) {
+      challenges.delete(id);
+      console.error(`Giriş kodu e-postası gönderilemedi (${admin.user}):`, err.message);
+      return send(res, 502, { error: "Doğrulama kodu e-postası gönderilemedi, giriş yapılamıyor. Lütfen biraz sonra tekrar deneyin; sorun sürerse sunucu yöneticisine bildirin." });
+    }
+    return send(res, 200, { code: true, challenge: id, to: maskEmail(admin.email), via: "mail" });
+  }
+
+  if (pathname === "/api/login/verify" && req.method === "POST") {
+    const body = await readJson(req, 1024);
+    const c = typeof body.challenge === "string" ? challenges.get(body.challenge) : null;
+    if (!c || c.expires < Date.now()) {
+      if (c) challenges.delete(body.challenge);
+      return send(res, 401, { error: "Kodun süresi doldu. Lütfen tekrar giriş yapın.", restart: true });
+    }
+    const given = typeof body.code === "string" ? body.code.replace(/\s/g, "") : "";
+    const ok = given.length === 6 && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(c.code));
+    if (!ok) {
+      c.tries++;
+      if (c.tries >= CODE_TRIES) {
+        // 5 wrong codes: the attempt ends and this address cannot sign in for 15 minutes
+        challenges.delete(body.challenge);
+        failures.set(ip, { count: 5, until: Date.now() + 15 * 60 * 1000 });
+        console.log(`Giriş kodu 5 kez yanlış girildi (${c.user}, ${ip}).`);
+        return send(res, 403, { error: "Kod 5 kez yanlış girildi. Yönetim paneline giriş engellendi.", redirect: "index.html" });
+      }
+      return send(res, 401, { error: `Kod hatalı. Kalan deneme: ${CODE_TRIES - c.tries}`, left: CODE_TRIES - c.tries });
+    }
+    challenges.delete(body.challenge);
+    if (!findAdmin(readAdmins(), c.user)) return send(res, 401, { error: "Hesap bulunamadı.", restart: true });
     failures.delete(ip);
     const token = crypto.randomBytes(32).toString("hex");
-    sessions.set(token, { user: admin.user, expires: Date.now() + SESSION_MS });
-    return send(res, 200, { user: admin.user }, { "Set-Cookie": cookie(token, SESSION_MS / 1000) });
+    sessions.set(token, { user: c.user, expires: Date.now() + SESSION_MS });
+    return send(res, 200, { user: c.user }, { "Set-Cookie": cookie(token, SESSION_MS / 1000) });
   }
 
   if (pathname === "/api/logout" && req.method === "POST") {
@@ -1085,6 +1786,9 @@ async function api(req, res, pathname) {
     if (s) sessions.delete(s.token);
     return send(res, 200, { ok: true }, { "Set-Cookie": cookie("", 0) });
   }
+
+  // Public pages (icerik.html): decrypted phone / e-mail of the board members
+  if (pathname === "/api/people-contacts" && req.method === "GET") return send(res, 200, peopleContacts());
 
   if (pathname === "/api/contact" && req.method === "POST") {
     const body = await readJson(req, 16 * 1024);
@@ -1094,19 +1798,122 @@ async function api(req, res, pathname) {
     const body = await readJson(req, 16 * 1024);
     return send(res, 200, register(body, req.socket.remoteAddress));
   }
+  if (pathname === "/api/my-registrations" && req.method === "POST") {
+    return send(res, 200, myRegistrations(await readJson(req, 4096), req.socket.remoteAddress));
+  }
+  if (pathname === "/api/my-registrations/cancel" && req.method === "POST") {
+    return send(res, 200, cancelMyRegistration(await readJson(req, 4096), req.socket.remoteAddress));
+  }
+  if (pathname === "/api/register/cancel" && req.method === "POST") {
+    const body = await readJson(req, 4096);
+    return send(res, 200, await cancelRegistration(body, req.socket.remoteAddress));
+  }
 
   const session = getSession(req);
   if (pathname.startsWith("/api/gallery/")) {
-    const done = await galleryPublic(req, res, pathname, session);
+    const done = await galleryPublic(req, res, pathname, session && !session.setup ? session : null);
     if (done !== null) return done;
   }
   if (!session) return send(res, 401, { error: "Oturum açmanız gerekiyor" });
+  if (session.setup && !SETUP_PATHS.has(pathname)) return send(res, 403, { error: "İlk kurulum: önce Yöneticiler bölümünden bir yönetici hesabı ekleyin." });
   if (pathname.startsWith("/api/gallery/")) {
     const done = await galleryAdmin(req, res, pathname);
     if (done !== null) return done;
   }
 
-  if (pathname === "/api/me" && req.method === "GET") return send(res, 200, { user: session.user });
+  if (pathname === "/api/me" && req.method === "GET") {
+    if (session.setup) return send(res, 200, { user: session.user, setup: true, email: "" });
+    const acc = findAdmin(readAdmins(), session.user);
+    return send(res, 200, { user: session.user, email: (acc && acc.email) || "", twoFactor: mailVerified() });
+  }
+
+  // Panel access of board members (admin → Yönetim/Denetim Kurulu, Teknik Birim → record editor)
+  if (pathname === "/api/member-access" && req.method === "GET") {
+    const out = {};
+    readAdmins().forEach((a) => { if (a.ref) out[a.ref] = { user: a.user, created: a.created || null, email: !!a.email }; });
+    return send(res, 200, { access: out });
+  }
+  if ((pathname === "/api/member-access/set" || pathname === "/api/member-access/remove") && req.method === "POST") {
+    const body = await readJson(req, 4096);
+    const ref = `${body.section}:${body.id}`;
+    const m = Object.prototype.hasOwnProperty.call(MEMBER_SECTIONS, body.section) ? memberOf(ref) : null;
+    if (!m) throw httpError(404, "Kurul üyesi bulunamadı. Önce kaydı kaydedin.");
+    const admins = readAdmins();
+    const acc = admins.find((a) => a.ref === ref);
+    if (pathname === "/api/member-access/remove") {
+      if (!acc) return send(res, 200, { ok: true });
+      if (admins.length < 2) throw httpError(400, "Son yönetici hesabı kaldırılamaz.");
+      writeAdmins(admins.filter((a) => a !== acc));
+      dropUserSessions(acc.user);
+      console.log(`Panel erişimi kaldırıldı: ${acc.user} (${MEMBER_SECTIONS[m.section]}) — ${session.user}`);
+      return send(res, 200, { ok: true });
+    }
+    const email = typeof m.item.email === "string" ? m.item.email.trim().toLowerCase() : "";
+    if (!EMAIL_RE.test(email)) throw httpError(400, "Panel erişimi için kurul üyesinin e-posta adresi olmalı (giriş kodu bu adrese gönderilir).");
+    const clash = admins.find((a) => a !== acc && (a.user.toLowerCase() === email || (a.email || "").toLowerCase() === email));
+    if (clash) throw httpError(409, `Bu e-posta adresi zaten "${clash.user}" hesabında kullanılıyor.`);
+    const pw = newPasswordFields(body.password);
+    if (acc) {
+      Object.assign(acc, pw, { email, name: m.item.name });
+      if (acc.user !== email) { renameSessions(acc.user, email); acc.user = email; }
+      dropUserSessions(acc.user); // new password: the member signs in again
+    } else {
+      admins.push({ user: email, email, ...pw, ref, name: m.item.name, created: new Date().toISOString(), createdBy: session.user });
+    }
+    writeAdmins(admins);
+    console.log(`Panel erişimi ${acc ? "güncellendi" : "verildi"}: ${email} (${MEMBER_SECTIONS[m.section]}) — ${session.user}`);
+    return send(res, 200, { ok: true, user: email });
+  }
+
+  // Admin accounts (admin → Yöneticiler)
+  if (pathname.startsWith("/api/admins")) {
+    const admins = readAdmins();
+    if (pathname === "/api/admins" && req.method === "GET") return send(res, 200, { admins: admins.map(publicAdmin), me: session.user });
+    if (req.method !== "POST") return send(res, 404, { error: "Bulunamadı" });
+    const body = await readJson(req, 4096);
+    const dropSessions = (name, keep) => sessions.forEach((s, t) => {
+      if (s.user.toLowerCase() === name.toLowerCase() && t !== keep) sessions.delete(t);
+    });
+    if (pathname === "/api/admins/add") {
+      const user = validUser(body.user);
+      if (findAdmin(admins, user)) throw httpError(409, "Bu kullanıcı adı zaten var.");
+      const email = validEmail(body.email);
+      admins.push({ user, email, ...newPasswordFields(body.password), created: new Date().toISOString(), createdBy: session.setup ? "ilk kurulum" : session.user });
+      writeAdmins(admins);
+      if (session.setup) {
+        sessions.forEach((x, t) => { if (x.setup) sessions.delete(t); }); // admin/admin is removed
+        console.log(`İlk yönetici eklendi: ${user}. admin/admin hesabı silindi.`);
+        return send(res, 200, { admins: admins.map(publicAdmin), me: "", setupDone: true }, { "Set-Cookie": cookie("", 0) });
+      }
+      return send(res, 200, { admins: admins.map(publicAdmin), me: session.user });
+    }
+    const target = findAdmin(admins, body.user);
+    if (!target) throw httpError(404, "Yönetici bulunamadı.");
+    const self = target.user.toLowerCase() === session.user.toLowerCase();
+    if (pathname === "/api/admins/password") {
+      // own password: the current one is required; another admin's: reset
+      if (self && !checkPassword(target, typeof body.current === "string" ? body.current : "")) throw httpError(400, "Mevcut şifreniz hatalı.");
+      Object.assign(target, newPasswordFields(body.password));
+      writeAdmins(admins);
+      dropSessions(target.user, self ? session.token : null); // sign out the account's other sessions
+      return send(res, 200, { admins: admins.map(publicAdmin), me: session.user });
+    }
+    if (pathname === "/api/admins/email") {
+      if (target.ref) throw httpError(400, "Bu hesabın e-postası kurul kaydından gelir; kurul üyesinin kaydını düzenleyin.");
+      target.email = validEmail(body.email);
+      writeAdmins(admins);
+      return send(res, 200, { admins: admins.map(publicAdmin), me: session.user });
+    }
+    if (pathname === "/api/admins/delete") {
+      if (self) throw httpError(400, "Kendi hesabınızı silemezsiniz.");
+      if (admins.length < 2) throw httpError(400, "Son yönetici silinemez.");
+      const left = admins.filter((u) => u !== target);
+      writeAdmins(left);
+      dropSessions(target.user, null);
+      return send(res, 200, { admins: left.map(publicAdmin), me: session.user });
+    }
+    return send(res, 404, { error: "Bulunamadı" });
+  }
 
   if (pathname === "/api/registrations" && req.method === "GET") return send(res, 200, { registrations: readRegs() });
 
@@ -1135,11 +1942,45 @@ async function api(req, res, pathname) {
     if (!to) return send(res, 400, { error: "İletişim Bilgileri'nde e-posta adresi yok." });
     if (!cfg) return send(res, 400, { error: "E-posta (SMTP) ayarı yapılmamış." });
     try {
-      await smtpSend(cfg, { to, subject: "Web sitesi: deneme e-postası", text: "Bu bir deneme e-postasıdır. İletişim formu mesajları bu adrese gelecek." });
+      await smtpSend(cfg, { to, subject: "Manisa Dağcılık: deneme e-postası", text: "Bu bir deneme e-postasıdır. İletişim formu mesajları bu adrese gelecek." });
       return send(res, 200, { ok: true, to });
     } catch (err) {
       return send(res, 502, { error: "Gönderilemedi: " + err.message });
     }
+  }
+  // E-mail service settings (admin → E-posta Ayarları)
+  if (pathname === "/api/mail-settings" && req.method === "GET") return send(res, 200, mailSettingsView());
+  if (pathname === "/api/mail-settings" && req.method === "PUT") {
+    saveMailSettings(await readJson(req, 8192), session.user);
+    return send(res, 200, mailSettingsView());
+  }
+  if (pathname === "/api/mail-settings/delete" && req.method === "POST") {
+    fs.rmSync(MAIL_FILE, { force: true });
+    console.log(`E-posta ayarları silindi — ${session.user}`);
+    return send(res, 200, mailSettingsView());
+  }
+  if (pathname === "/api/mail-settings/test" && req.method === "POST") {
+    const body = await readJson(req, 4096);
+    const cfg = mailConfig();
+    if (!cfg) return send(res, 400, { error: "E-posta ayarı yapılmamış." });
+    const me = findAdmin(readAdmins(), session.user);
+    const to = typeof body.to === "string" && body.to.trim() ? validEmail(body.to) : (me && me.email) || contactEmail();
+    if (!to) return send(res, 400, { error: "Deneme için bir alıcı adresi yazın." });
+    try {
+      await smtpSend(cfg, { to, subject: "Manisa Dağcılık: e-posta ayarı denemesi", text: `Bu bir deneme e-postasıdır. Yönetim panelindeki e-posta ayarları çalışıyor.\n\nGönderen hesap: ${cfg.user} (${cfg.host}:${cfg.port})\nDeneyen: ${session.user}\nTarih: ${new Date().toLocaleString("tr-TR")}` });
+      // confirmed: from now on the login asks for the e-mailed code
+      const c = readMailFile();
+      if (c.verified !== true) console.log(`E-posta ayarları onaylandı (deneme e-postası: ${to}). Girişte e-posta doğrulama kodu artık zorunlu — ${session.user}`);
+      writeMailFile({ ...c, verified: true, verifiedAt: new Date().toISOString(), verifiedBy: session.user });
+      return send(res, 200, { ok: true, to, view: mailSettingsView() });
+    } catch (err) {
+      return send(res, 502, { error: "Gönderilemedi: " + err.message });
+    }
+  }
+
+  if (pathname.startsWith("/api/bans")) {
+    const done = await bansApi(req, res, pathname, session);
+    if (done !== null) return done;
   }
   if (pathname.startsWith("/api/files")) {
     const done = await filesApi(req, res, pathname, session);
@@ -1171,23 +2012,34 @@ async function api(req, res, pathname) {
     const body = await readJson(req, 2 * 1024 * 1024);
     if (!Array.isArray(body) || body.length > 1000) return send(res, 400, { error: "Liste bekleniyor" });
     let list;
+    // a list without "published" (panel opened before this feature) keeps each activity's current state
+    const was = new Map(readEvents().map((e) => [e.id, e.published]));
+    body.forEach((e) => {
+      if (e && typeof e === "object" && typeof e.published !== "boolean") e.published = was.get(e.id) === true;
+    });
     try { list = body.map(cleanEvent); } catch (err) { return send(res, 400, { error: err.message }); }
     writeEvents(list);
-    return send(res, 200, { ok: true, events: list });
+    return send(res, 200, { ok: true, events: readEvents() });
   }
+  if (pathname === "/api/events" && req.method === "GET") return send(res, 200, { events: readEvents() });
 
-  const m = /^\/api\/content\/([a-z]+)$/.exec(pathname);
+  if (pathname === "/api/content" && req.method === "GET") return send(res, 200, { content: readContent() });
+
+  const m = /^\/api\/content\/([A-Za-z]+)$/.exec(pathname);
   if (m && req.method === "PUT") {
     const section = Object.prototype.hasOwnProperty.call(CONTENT_SCHEMA, m[1]) && CONTENT_SCHEMA[m[1]];
     if (!section) return send(res, 404, { error: "Bölüm bulunamadı" });
     const body = await readJson(req, 4 * 1024 * 1024);
     if (!Array.isArray(body) || body.length > 2000) return send(res, 400, { error: "Liste bekleniyor" });
+    if (section.single && body.length > 1) return send(res, 400, { error: "Bu bölümde tek kayıt olabilir" });
     let list;
     try { list = body.map((it, i) => cleanItem(section, it, i)); } catch (err) { return send(res, 400, { error: err.message }); }
     writeContent(m[1], list);
+    if (Object.prototype.hasOwnProperty.call(MEMBER_SECTIONS, m[1])) syncMemberAccounts();
     return send(res, 200, { ok: true, items: list });
   }
 
+  if (pathname === "/api/upload-doc" && req.method === "POST") return send(res, 200, await uploadDoc(req));
   if (pathname === "/api/upload" && req.method === "POST") {
     const body = await readJson(req, 9 * 1024 * 1024);
     return send(res, 200, { path: saveUpload(body) });
@@ -1207,30 +2059,41 @@ const MIME = {
   ".ppt": "application/vnd.ms-powerpoint", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   ".odt": "application/vnd.oasis.opendocument.text", ".ods": "application/vnd.oasis.opendocument.spreadsheet"
 };
-// Never served: server code, credentials/backups, working material
+// Only these are served: the pages in the project root and the public folders. Everything else
+// (data/, server.js, notes, working material, README, start script…) is never served.
 // (compared in lower case: Windows/macOS file names are case-insensitive)
-const BLOCKED = new Set(["data", "node_modules", "yardimciklasorler", "server.js", "package.json"]);
+const PUBLIC_DIRS = new Set(["css", "js", "img", "dosyalar"]);
+// Pages: scripts only from this site, no framing by other sites (clickjacking), no plugins
+const PAGE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+  "connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
 function serveStatic(req, res, pathname) {
   if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method Not Allowed");
   let rel;
   try { rel = decodeURIComponent(pathname); } catch { return send(res, 400, "Bad Request"); }
+  if (rel.includes("\0")) return send(res, 400, "Bad Request");
   if (rel.endsWith("/")) rel += "index.html";
   const file = path.normalize(path.join(ROOT, rel));
   const parts = path.relative(ROOT, file).split(path.sep);
-  if (!file.startsWith(ROOT + path.sep) || BLOCKED.has(parts[0].toLowerCase()) || parts.some((p) => p.startsWith("."))) {
+  const top = parts[0].toLowerCase();
+  const allowed = parts.length === 1 ? /\.html$/i.test(top) : PUBLIC_DIRS.has(top);
+  if (!file.startsWith(ROOT + path.sep) || !allowed || parts.some((p) => p.startsWith("."))) {
     return send(res, 404, "Not Found");
   }
-  const type = MIME[path.extname(file).toLowerCase()];
+  const ext = path.extname(file).toLowerCase();
+  const type = MIME[ext];
   fs.stat(file, (err, st) => {
     if (err || !st.isFile() || !type) return send(res, 404, "Not Found");
-    const inDocs = parts[0].toLowerCase() === "dosyalar"; // admin uploads made public
+    const inDocs = top === "dosyalar"; // admin uploads made public
     res.writeHead(200, {
       ...(inDocs && !/\.(pdf|jpe?g|png|webp|gif|txt|csv)$/i.test(file) ? { "Content-Disposition": "attachment" } : {}),
-      ...(inDocs && !/\.pdf$/i.test(file) ? { "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" } : {}),
+      ...(inDocs && ext !== ".pdf" ? { "Content-Security-Policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'" } : {}),
+      ...(ext === ".html" ? { "Content-Security-Policy": PAGE_CSP, "X-Frame-Options": "DENY" } : {}),
+      ...(ext === ".svg" ? { "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'" } : {}),
       "Content-Type": type,
       "Content-Length": st.size,
       "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "same-origin",
       // always revalidate so saved activities show up immediately
       "Cache-Control": "no-cache"
     });
@@ -1244,7 +2107,7 @@ function handle(req, res) {
   const handler = pathname.startsWith("/api/") ? api(req, res, pathname) : Promise.resolve(serveStatic(req, res, pathname));
   handler.catch((err) => {
     if (res.headersSent) return res.end();
-    send(res, err.status || 500, { error: err.status ? err.message : "Sunucu hatası" });
+    send(res, err.status || 500, { error: err.status ? err.message : "Sunucu hatası" }, err.status === 413 ? { Connection: "close" } : {});
     if (!err.status) console.error(err);
   });
 }
@@ -1267,6 +2130,23 @@ hosts.forEach((host, n) => {
   });
   server.listen(PORT, host, () => {
     if (started++) return;
+    // expired entries of the in-memory limits / sessions / login codes (keeps memory bounded)
+    const prune = () => {
+      const now = Date.now();
+      [failures, regsByIp, contactByIp, uploadsByIp, cancelByIp, lookupByIp].forEach((m) => m.forEach((v, k) => { if (!(v.until > now)) m.delete(k); }));
+      sessions.forEach((s, k) => { if (s.expires < now) sessions.delete(k); });
+      challenges.forEach((c, k) => { if (c.expires < now) challenges.delete(k); });
+    };
+    setInterval(prune, 10 * 60 * 1000).unref();
+    const purge = () => {
+      try { purgePastPersonalData(); } catch (err) { console.error("Kişisel veri temizliği başarısız:", err.message); }
+      try { purgeExpiredPending(); } catch (err) { console.error("Onay bekleyen fotoğraf temizliği başarısız:", err.message); }
+    };
+    try { encryptStoredContacts(); } catch (err) { console.error("İletişim bilgileri şifrelenemedi:", err.message); }
+    try { seedHomeSections(); } catch (err) { console.error("Ana sayfa bölümleri hazırlanamadı:", err.message); }
+    try { encryptMailPassword(); } catch (err) { console.error("E-posta şifresi şifrelenemedi:", err.message); }
+    purge();
+    setInterval(purge, 60 * 60 * 1000).unref();
     const shown = hosts.length > 1 || host === "0.0.0.0" || host === "::" ? "localhost" : host;
     console.log(`Site:           http://${shown}:${PORT}/`);
     console.log(`Yönetim paneli: http://${shown}:${PORT}/login.html`);
@@ -1277,6 +2157,10 @@ hosts.forEach((host, n) => {
     }
     if (!PUBLIC_URL) console.log("Not: galeri QR kodları için sitenin herkese açık adresini PUBLIC_URL ile verin (örn. https://manisadagcilik.org).");
     console.log("Bu pencere açık kaldığı sürece site çalışır. Durdurmak için Ctrl+C.");
-    if (!readAdmin()) console.log("Uyarı: yönetici hesabı yok → node server.js --set-password <kullanici> <sifre>");
+    if (!readAdmins().length) {
+      console.log("");
+      console.log("İlk kurulum: henüz yönetici yok. login.html'de admin / admin ile girip Yöneticiler'den kendi hesabınızı ekleyin.");
+      console.log("İlk yönetici eklenince admin/admin hesabı silinir; sonra yalnızca eklenen yöneticiler giriş yapabilir.");
+    }
   });
 });

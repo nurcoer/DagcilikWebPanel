@@ -12,6 +12,51 @@
   let currentLang = detectLang();
   const t = (key) => translations[currentLang][key] ?? translations.tr[key] ?? key;
 
+  // Home page sections edited in the admin panel (js/content-data.js: homeHero, homeAbout, safety,
+  // basicGear). When a section has no record the built-in texts (js/i18n.js) stay.
+  const site = typeof siteContent !== "undefined" ? siteContent : {};
+  const L = (o) => (o && (o[currentLang] || o.tr)) || "";
+  const LP = (o) => (o ? (o[currentLang] && o[currentLang].length ? o[currentLang] : o.tr || []) : []);
+  const okImg = (u) => typeof u === "string" && /^img\/[\w\-./]+$/.test(u) && !u.includes("..");
+  const okLink = (u) => typeof u === "string" && /^(https?:\/\/[^\s"<>]+|#[\w-]*|[\w\-./]+\.html([?#][^\s"<>]*)?)$/i.test(u);
+  function renderHome() {
+    const hero = Array.isArray(site.homeHero) && site.homeHero[0];
+    const heroEl = document.querySelector(".hero");
+    if (hero && heroEl) {
+      heroEl.querySelector("h1").textContent = L(hero.title) || t("hero.title");
+      heroEl.querySelector(".hero-content p").textContent = L(hero.subtitle);
+      heroEl.querySelector(".hero-content p").hidden = !L(hero.subtitle);
+      const cta = document.getElementById("hero-cta");
+      cta.textContent = L(hero.buttonText);
+      cta.hidden = !L(hero.buttonText);
+      cta.href = okLink(hero.buttonLink) ? hero.buttonLink : "#peaks";
+      // only links to another site open in a new tab (a full address of this site stays in the tab)
+      const external = /^https?:/i.test(cta.getAttribute("href")) && new URL(cta.href).host !== location.host;
+      if (external) { cta.target = "_blank"; cta.rel = "noopener"; } else { cta.removeAttribute("target"); cta.removeAttribute("rel"); }
+      if (okImg(hero.image)) {
+        heroEl.classList.add("has-image");
+        // absolute address: a relative url() inside a CSS variable would be resolved against css/style.css
+        heroEl.style.setProperty("--hero-image", `url("${new URL(hero.image, location.href).href}")`);
+      }
+    }
+    const about = Array.isArray(site.homeAbout) && site.homeAbout[0];
+    const aboutEl = document.getElementById("about");
+    if (about && aboutEl) {
+      aboutEl.querySelector("h2").textContent = L(about.title) || t("about.title");
+      const body = document.getElementById("about-body");
+      body.innerHTML = "";
+      LP(about.body).forEach((p) => { const el = document.createElement("p"); el.textContent = p; body.appendChild(el); });
+    }
+    const list = (id, items) => {
+      const el = document.getElementById(id);
+      if (!el || !Array.isArray(items) || !items.length) return;
+      el.innerHTML = "";
+      items.forEach((it) => { const li = document.createElement("li"); li.textContent = L(it.text); el.appendChild(li); });
+    };
+    list("safety-list", site.safety);
+    list("gear-list", site.basicGear);
+  }
+
   function renderPeaks() {
     const container = document.getElementById("peak-cards");
     if (!container) return;
@@ -57,6 +102,7 @@
     const formStatus = document.getElementById("form-status");
     if (formStatus) formStatus.textContent = "";
     renderPeaks();
+    renderHome();
     // Page scripts (e.g. js/events.js) re-render on this event
     document.dispatchEvent(new CustomEvent("langchange", { detail: { lang, t } }));
   }

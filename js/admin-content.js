@@ -24,7 +24,7 @@
   window.Admin.getContent = (key) => content[key] || [];
   const counts = { events: typeof events !== "undefined" ? events.length : 0 };
   counts.gallery = typeof gallery !== "undefined" ? Object.values(gallery).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) : 0;
-  const CUSTOM = { events: "Faaliyetler", registrations: "Katılımcılar", messages: "Mesajlar", files: "Dosyalar", gallery: "Galeri" }; // sections with their own script
+  const CUSTOM = { events: "Faaliyetler", registrations: "Katılımcılar", messages: "Mesajlar", files: "Dosyalar", gallery: "Galeri", admins: "Yöneticiler", bans: "Engellenen IP'ler", mail: "E-posta Ayarları" }; // sections with their own script
   Object.keys(content).forEach((k) => (counts[k] = content[k].length));
 
   // ---------- Sidebar ----------
@@ -38,8 +38,12 @@
     audit: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
     technical: '<path d="M3 20l6.5-11 3.5 6 2.5-3.5L21 20z"/><path d="M14 6l3-3M17 6l-3-3"/>',
     news: '<rect x="3" y="4" width="15" height="16" rx="2"/><path d="M18 8h3v10a2 2 0 0 1-2 2M7 8h7M7 12h7M7 16h4"/>',
+    "Ana Sayfa": '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     Blog: '<path d="M4 4h6a3 3 0 0 1 3 3v13a2.5 2.5 0 0 0-2.5-2.5H4zM20 4h-6a3 3 0 0 0-3 3"/><path d="M20 4v13.5h-6.5A2.5 2.5 0 0 0 11 20"/>',
     contact: '<path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/>',
+    admins: '<circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.6 3-6.5 7-6.5 1.2 0 2.3.3 3.3.7"/><path d="M18.5 14v2.2M18.5 19.8V22M15.4 15.8l1.9 1.1M19.7 18.3l1.9 1.1M15.4 20.2l1.9-1.1M19.7 17.7l1.9-1.1"/><circle cx="18.5" cy="18" r="1.6"/>',
+    mail: '<path d="M4 6h16v12H4z"/><path d="M4 7l8 6 8-6"/><circle cx="18" cy="17" r="3.2" fill="currentColor" stroke="none" opacity=".25"/><path d="M18 15.6v1.6l1 .6"/>',
+    bans: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
     Kurumsal: '<path d="M3 21h18M5 21V9l7-5 7 5v12"/><path d="M9 21v-6h6v6M9 11h.01M15 11h.01"/>'
   };
   const icon = (k) => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ""}</svg>`;
@@ -50,7 +54,7 @@
   }
   $("side-nav").innerHTML = `<ul class="side-list">${MENU.map((m) => {
     if (typeof m === "string") return link(m, true);
-    const id = "g-" + m.group.toLowerCase();
+    const id = "g-" + m.group.toLocaleLowerCase("tr").replace(/[^a-z0-9]+/g, "-");
     return `<li class="side-group">
       <button type="button" class="side-link side-group-btn" aria-expanded="false" aria-controls="${id}" data-group="${m.group}">
         ${icon(m.group)}<span class="side-text">${m.group}</span><span class="side-caret" aria-hidden="true">▾</span>
@@ -127,6 +131,9 @@
     $("registrations-area").hidden = key !== "registrations";
     $("messages-area").hidden = key !== "messages";
     $("files-area").hidden = key !== "files";
+    $("admins-area").hidden = key !== "admins";
+    $("bans-area").hidden = key !== "bans";
+    $("mail-area").hidden = key !== "mail";
     $("content-area").hidden = !!CUSTOM[key];
     document.title = `${labelOf(key)} | Yönetim Paneli`;
     if (!CUSTOM[key]) showList();
@@ -146,13 +153,55 @@
       case "i18nlong": s = (v.tr && v.tr[0]) || (v.en && v.en[0]) || ""; break;
       case "date": s = fmtDate(v); break;
       case "select": s = f.options[v] || v; break;
+      case "file": s = "📄 Dosya ekli: " + String(v).split("/").pop(); break;
       default: s = String(v);
     }
     return s.length > 140 ? s.slice(0, 137) + "…" : s;
   }
 
+  // ---------- Panel access of board members (account in data/admin.json, ref "board:<id>") ----------
+  const MEMBER = { board: true, audit: true, technical: true };
+  let access = {};
+  async function loadAccess() {
+    const r = await fetch("/api/member-access");
+    if (!r.ok) return;
+    access = (await r.json()).access || {};
+  }
+  function accessFieldset(key, it) {
+    const acc = it.id ? access[`${key}:${it.id}`] : null;
+    const box = document.createElement("fieldset");
+    box.className = "access-box";
+    box.innerHTML = `
+      <legend>Panel erişimi</legend>
+      <p class="hint access-state"></p>
+      <div class="form-grid">
+        <label><span class="access-pw-label"></span><input type="password" name="panel_pw" minlength="8" maxlength="200" autocomplete="new-password"></label>
+        <label><span>Şifre (tekrar)</span><input type="password" name="panel_pw2" minlength="8" maxlength="200" autocomplete="new-password"></label>
+      </div>
+      <button type="button" class="admin-secondary danger access-remove" hidden>Panel erişimini kaldır</button>`;
+    box.querySelector(".access-state").textContent = acc
+      ? `Bu kişi panele ${acc.user} e-posta adresi ve şifresiyle giriş yapabiliyor; e-posta doğrulaması açıksa girişte bu adrese 6 haneli kod gönderilir. Şifreyi değiştirmek için yeni şifre yazın, değiştirmeyecekseniz boş bırakın.`
+      : "Bu kişiye yönetim paneline giriş izni vermek için bir şifre belirleyin. Kişi e-posta adresi ve bu şifreyle giriş yapar; e-posta doğrulaması açıksa girişte e-postasına 6 haneli kod gönderilir. Bunun için yukarıdaki E-posta alanı dolu olmalı. Boş bırakırsanız panel erişimi verilmez.";
+    box.querySelector(".access-pw-label").textContent = acc ? "Yeni şifre" : "Panel şifresi (en az 8 karakter)";
+    const rm = box.querySelector(".access-remove");
+    rm.hidden = !acc;
+    rm.addEventListener("click", async () => {
+      if (!confirm(`${it.name} için panel erişimi kaldırılsın mı? Açık oturumları da kapanır.`)) return;
+      try {
+        await call("/api/member-access/remove", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ section: key, id: it.id }) });
+        await loadAccess();
+        box.replaceWith(accessFieldset(key, it));
+        status($("c-form-status"), "Panel erişimi kaldırıldı.", "success");
+      } catch (err) {
+        status($("c-form-status"), err.message, "error");
+      }
+    });
+    return box;
+  }
+
   function showList() {
     const sec = SCHEMA[current];
+    if (MEMBER[current]) loadAccess().then(() => { if (!$("c-list-view").hidden) renderList(); }).catch(() => {});
     $("c-edit-view").hidden = true;
     $("c-list-view").hidden = false;
     $("c-title").textContent = sec.label;
@@ -165,7 +214,7 @@
     const sec = SCHEMA[current];
     const items = content[current];
     const L = sec.list;
-    $("c-head").innerHTML = `<tr>${L.thumb ? "<th>Görsel</th>" : ""}<th>Kayıt</th>${L.tag ? "<th>Tür</th>" : ""}<th>Sıra</th><th><span class="visually-hidden">İşlemler</span></th></tr>`;
+    $("c-head").innerHTML = `<tr>${L.thumb ? "<th>Görsel</th>" : ""}<th>Kayıt</th>${L.tag ? "<th>Tür</th>" : ""}<th>${sec.single ? "" : "Sıra"}</th><th><span class="visually-hidden">İşlemler</span></th></tr>`;
     const rows = $("c-rows");
     rows.innerHTML = "";
     items.forEach((it, i) => {
@@ -174,13 +223,13 @@
         ${L.thumb ? `<td><img alt="" width="64" height="48" loading="lazy"><span class="no-thumb" hidden>—</span></td>` : ""}
         <td class="t-title"><strong></strong><small></small></td>
         ${L.tag ? `<td><span class="st st-open"></span></td>` : ""}
-        <td class="t-order">
+        <td class="t-order">${sec.single ? "" : `
           <button type="button" data-act="up" aria-label="Yukarı taşı" title="Yukarı taşı" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button type="button" data-act="down" aria-label="Aşağı taşı" title="Aşağı taşı" ${i === items.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" data-act="down" aria-label="Aşağı taşı" title="Aşağı taşı" ${i === items.length - 1 ? "disabled" : ""}>↓</button>`}
         </td>
         <td class="t-actions">
           <button type="button" data-act="edit">Düzenle</button>
-          <button type="button" data-act="delete" class="danger">Sil</button>
+          ${sec.single ? "" : '<button type="button" data-act="delete" class="danger">Sil</button>'}
         </td>`;
       if (L.thumb) {
         const img = tr.querySelector("img");
@@ -190,9 +239,18 @@
       tr.querySelector("strong").textContent = text(field(sec, L.primary), it[L.primary]);
       tr.querySelector("small").textContent = text(field(sec, L.secondary), it[L.secondary]);
       if (L.tag) tr.querySelector(".st").textContent = text(field(sec, L.tag), it[L.tag]);
+      if (MEMBER[current] && access[`${current}:${it.id}`]) {
+        const b = document.createElement("span");
+        b.className = "st st-live access-badge";
+        b.textContent = "Panel erişimi";
+        b.title = `Panele ${access[`${current}:${it.id}`].user} ile giriş yapabilir`;
+        tr.querySelector("strong").after(b);
+      }
       tr.querySelectorAll("button").forEach((b) => (b.dataset.i = i));
       rows.appendChild(tr);
     });
+    // single-record sections (home page cover, about): one record, edited in place
+    $("c-new").hidden = !!sec.single && items.length > 0;
     $("c-empty").hidden = items.length > 0;
     rows.closest(".admin-table-wrap").hidden = items.length === 0;
   }
@@ -268,7 +326,8 @@
     `<span>${esc(f.label)}${suffix}${req ? " *" : ""}${f.hint && suffix !== " (EN)" ? ` <small>(${esc(f.hint)})</small>` : ""}</span>`;
 
   function buildForm(sec) {
-    const general = sec.fields.filter((f) => !["i18n", "i18nlong", "image"].includes(f.type));
+    const general = sec.fields.filter((f) => !["i18n", "i18nlong", "image", "file"].includes(f.type));
+    const files = sec.fields.filter((f) => f.type === "file");
     const images = sec.fields.filter((f) => f.type === "image");
     const texts = sec.fields.filter((f) => f.type === "i18n" || f.type === "i18nlong");
     let html = "";
@@ -296,8 +355,29 @@
         <p class="hint">İngilizce alanlar boş bırakılırsa İngilizce sayfada Türkçe metin gösterilir. Uzun metinlerde paragrafları boş satırla ayırın.</p>
         <div class="lang-cols">${col("tr", "Türkçe")}${col("en", "English")}</div></fieldset>`;
     }
+    // Downloadable documents (KVKK, bylaws, license…): stored publicly in dosyalar/kurumsal/
+    files.forEach((f) => {
+      html += `<fieldset><legend>${esc(f.label)}</legend>
+        <p class="hint">${esc(f.hint || "")}. Dosya sitede bu bölümün altında “İndir” bağlantısı olarak görünür.</p>
+        <div class="doc-file">
+          <p class="doc-current" data-doc-current="${f.key}"></p>
+          <label class="admin-secondary doc-pick">Dosya seç<input type="file" data-doc-upload="${f.key}" class="visually-hidden"
+            accept=".pdf,.doc,.docx,.odt,.jpg,.jpeg,.png,application/pdf"></label>
+          <button type="button" class="admin-secondary danger" data-doc-remove="${f.key}" hidden>Dosyayı kaldır</button>
+          <input type="hidden" name="${f.key}">
+          <p class="form-status" data-upload-status="${f.key}" role="status"></p>
+        </div></fieldset>`;
+    });
     $("c-fields").innerHTML = html;
 
+    files.forEach((f) => {
+      form.querySelector(`[data-doc-upload="${f.key}"]`).addEventListener("change", (e) => uploadDoc(e.target));
+      form.querySelector(`[data-doc-remove="${f.key}"]`).addEventListener("click", () => {
+        form.elements[f.key].value = "";
+        docState(f.key);
+        status(form.querySelector(`[data-upload-status="${f.key}"]`), "Dosya kayıttan kaldırılacak (Kaydet'e basınca).", "");
+      });
+    });
     form.querySelectorAll("[data-upload]").forEach((inp) => inp.addEventListener("change", () => upload(inp)));
     images.forEach((f) => form.elements[f.key].addEventListener("change", () => preview(f.key)));
   }
@@ -308,6 +388,47 @@
     img.hidden = !src;
     form.querySelector(`[data-empty="${key}"]`).hidden = !!src;
     if (src) img.src = src;
+  }
+
+  // Document field: show the current file (link) and the remove button
+  function docState(key) {
+    const v = form.elements[key].value;
+    const p = form.querySelector(`[data-doc-current="${key}"]`);
+    p.innerHTML = "";
+    if (v) {
+      const a = document.createElement("a");
+      a.href = v;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.textContent = "📄 " + v.split("/").pop();
+      p.append("Ekli dosya: ", a);
+    } else {
+      p.textContent = "Dosya eklenmedi.";
+    }
+    form.querySelector(`[data-doc-remove="${key}"]`).hidden = !v;
+    form.querySelector(`[data-doc-upload="${key}"]`).parentElement.firstChild.textContent = v ? "Başka dosya seç" : "Dosya seç";
+  }
+  async function uploadDoc(inp) {
+    const key = inp.dataset.docUpload;
+    const file = inp.files[0];
+    const st = form.querySelector(`[data-upload-status="${key}"]`);
+    inp.value = "";
+    if (!file) return;
+    if (!/\.(pdf|docx?|odt|jpe?g|png)$/i.test(file.name)) return status(st, "Bu dosya türü eklenemez. İzin verilenler: PDF, Word (DOC, DOCX), OpenOffice (ODT), JPG, PNG.", "error");
+    if (file.size > 20 * 1024 * 1024) return status(st, "Dosya 20 MB'tan büyük olamaz.", "error");
+    status(st, "Yükleniyor…");
+    try {
+      const res = await call(`/api/upload-doc?name=${encodeURIComponent(file.name)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file
+      });
+      form.elements[key].value = res.path;
+      docState(key);
+      status(st, "Dosya yüklendi. Kaydet'e basınca sayfaya eklenir.", "success");
+    } catch (err) {
+      status(st, err.message === "İşlem başarısız" ? "Yüklenemedi: sunucuyu yeniden başlatın (pencerede Ctrl+C, sonra baslat.cmd)." : err.message, "error");
+    }
   }
 
   // (shrunk in the browser first by js/image-resize.js, so large phone photos work)
@@ -351,8 +472,10 @@
       } else {
         if (v !== undefined && v !== null) form.elements[f.key].value = v;
         if (f.type === "image") preview(f.key);
+        if (f.type === "file") docState(f.key);
       }
     });
+    if (MEMBER[current]) $("c-fields").appendChild(accessFieldset(current, it));
     $("c-list-view").hidden = true;
     $("c-edit-view").hidden = false;
     window.scrollTo(0, 0);
@@ -390,6 +513,13 @@
     });
     const msg = sec.check ? sec.check(item) : "";
     if (msg) return status(st, msg, "error");
+    // panel password (board members): checked here, sent after the record is saved
+    const pw = MEMBER[key] && form.elements.panel_pw ? form.elements.panel_pw.value : "";
+    if (pw) {
+      if (pw.length < 8) { form.elements.panel_pw.classList.add("invalid"); return status(st, "Panel şifresi en az 8 karakter olmalı.", "error"); }
+      if (pw !== form.elements.panel_pw2.value) { form.elements.panel_pw2.classList.add("invalid"); return status(st, "Panel şifreleri aynı değil.", "error"); }
+      if (!item.email) { form.elements.email.classList.add("invalid"); return status(st, "Panel erişimi için E-posta alanı dolu olmalı (giriş kodu bu adrese gönderilir).", "error"); }
+    }
 
     const next = content[key].slice();
     if (editing >= 0) next[editing] = item;
@@ -401,9 +531,23 @@
     status(st, "Kaydediliyor…");
     try {
       await save(key, next);
+      let done = "Kayıt kaydedildi.";
+      if (pw) {
+        const idx = editing >= 0 ? editing : sec.newFirst ? 0 : content[key].length - 1;
+        const saved = content[key][idx];
+        try {
+          const r = await call("/api/member-access/set", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ section: key, id: saved.id, password: pw }) });
+          done = `Kayıt kaydedildi. ${saved.name} artık panele ${r.user} ve belirlediğiniz şifreyle giriş yapabilir.`;
+        } catch (err) {
+          editing = idx; // the record is saved: stay in the editor to fix the password part
+          return status(st, "Kayıt kaydedildi ama panel erişimi verilemedi: " + err.message, "error");
+        }
+      }
+      if (MEMBER[key]) await loadAccess().catch(() => {});
       $("c-edit-view").hidden = true;
       $("c-list-view").hidden = false;
-      status($("c-list-status"), "Kayıt kaydedildi.", "success");
+      renderList();
+      status($("c-list-status"), done, "success");
       window.scrollTo(0, 0);
     } catch (err) {
       status(st, err.message, "error");
@@ -414,4 +558,11 @@
 
   renderCounts();
   route();
+
+  // Board members' phone / e-mail are encrypted in content-data.js: load the decrypted content
+  fetch("/api/content").then((r) => (r.ok ? r.json() : null)).then((d) => {
+    if (!d || !d.content) return;
+    Object.keys(SCHEMA).forEach((k) => { if (Array.isArray(d.content[k])) content[k] = d.content[k]; });
+    if (!CUSTOM[current] && !$("c-list-view").hidden) showList();
+  }).catch(() => {});
 })();

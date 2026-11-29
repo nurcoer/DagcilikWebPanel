@@ -12,13 +12,14 @@
     board: "people", audit: "people", technical: "people",
     news: "posts", announcements: "posts", articles: "posts", reports: "posts",
     films: "films", gear: "gear", contact: "contact",
-    bylaws: "doc", about: "doc", membership: "doc", kvkk: "doc"
+    bylaws: "doc", about: "doc", membership: "doc", kvkk: "doc", license: "doc", prelicense: "doc"
   };
   const NAV = {
     board: "nav.board", audit: "nav.audit", technical: "nav.technical", news: "nav.news",
     announcements: "nav.announcements", articles: "nav.articles", reports: "nav.reports",
     films: "nav.films", gear: "nav.gear", contact: "nav.contact", bylaws: "nav.bylaws",
-    about: "nav.aboutUs", membership: "nav.membership", kvkk: "nav.kvkk"
+    about: "nav.aboutUs", membership: "nav.membership", kvkk: "nav.kvkk",
+    license: "nav.license", prelicense: "nav.prelicense"
   };
   const valid = Object.prototype.hasOwnProperty.call(KIND, key);
   const kind = valid ? KIND[key] : "";
@@ -38,6 +39,11 @@
   const L = (o) => (o && (o[lang] || o.tr)) || "";
   const LP = (o) => (o ? (o[lang] && o[lang].length ? o[lang] : o.tr || []) : []);
   const items = () => (typeof siteContent !== "undefined" && valid && Array.isArray(siteContent[key]) ? siteContent[key] : []);
+  // Board members' phone / e-mail are stored encrypted in content-data.js; server.js returns them
+  // decrypted (/api/people-contacts). Without the server (static host) they are simply not shown.
+  let contacts = {};
+  const plain = (v) => (typeof v === "string" && v && !v.startsWith("enc:") ? v : "");
+  const contactOf = (p, f) => plain((contacts[p.id] || {})[f]) || plain(p[f]);
   const okUrl = (u) => typeof u === "string" && /^https?:\/\/\S+$/i.test(u);
   const okImg = (u) => typeof u === "string" && /^img\/[\w\-./]+$/.test(u) && !u.includes("..");
   const toDate = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -98,14 +104,15 @@
       card.appendChild(el("h3", "", p.name));
       card.appendChild(el("p", "person-role", L(p.role)));
       const links = el("p", "person-links");
-      if (p.phone) {
-        const a = el("a", "", p.phone);
-        a.href = "tel:" + (p.phone.trim().startsWith("+") ? "+" : "+9") + p.phone.replace(/\D/g, "");
+      const phone = contactOf(p, "phone"), email = contactOf(p, "email");
+      if (phone) {
+        const a = el("a", "", phone);
+        a.href = "tel:" + (phone.trim().startsWith("+") ? "+" : "+9") + phone.replace(/\D/g, "");
         links.appendChild(a);
       }
-      if (p.email) {
-        const a = el("a", "", p.email);
-        a.href = "mailto:" + p.email;
+      if (email) {
+        const a = el("a", "", email);
+        a.href = "mailto:" + email;
         links.appendChild(a);
       }
       if (links.children.length) card.appendChild(links);
@@ -253,6 +260,17 @@
       sec.id = "s-" + s.id;
       sec.appendChild(el("h2", "", L(s.title)));
       paragraphs(sec, LP(s.body));
+      // attached document (PDF, Word…) uploaded in the admin panel
+      if (typeof s.file === "string" && /^dosyalar\/kurumsal\/[a-z0-9-]+\.(pdf|docx?|odt|jpe?g|png)$/.test(s.file)) {
+        const ext = s.file.split(".").pop().toUpperCase().replace("JPEG", "JPG");
+        const a = el("a", "doc-download");
+        a.href = s.file;
+        if (ext === "PDF" || ext === "JPG" || ext === "PNG") a.target = "_blank";
+        a.rel = "noopener";
+        a.appendChild(el("span", "doc-download-icon", "⬇"));
+        a.appendChild(el("span", "", `${t("content.download")} (${ext})`));
+        sec.appendChild(a);
+      }
       body.appendChild(sec);
     });
     wrap.appendChild(body);
@@ -335,6 +353,13 @@
     else if (kind === "gear") renderGear(list);
     else if (kind === "doc") renderDoc(list);
     else if (kind === "contact") renderContact(list);
+  }
+
+  if (kind === "people" && location.protocol !== "file:") {
+    fetch("/api/people-contacts").then((r) => (r.ok ? r.json() : {})).then((d) => {
+      contacts = (d && d[key]) || {};
+      if (Object.keys(contacts).length) render();
+    }).catch(() => {});
   }
 
   document.addEventListener("langchange", (ev) => {

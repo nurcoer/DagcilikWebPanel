@@ -32,12 +32,21 @@
   <div class="side-backdrop" id="side-backdrop" hidden></div>
 
   <main class="admin-content">
+  <p class="u-warn setup-warn" id="setup-warn" hidden><strong>İlk kurulum.</strong> Varsayılan <code>admin</code> hesabıyla girdiniz. Bu hesapla yalnızca yönetici eklenebilir. Aşağıdan <strong>“+ Yönetici ekle”</strong> ile kendi hesabınızı (kullanıcı adı, e-posta, şifre) oluşturun. Hesap eklenince <code>admin</code> / <code>admin</code> silinir ve oturumunuz kapanır; sonra yeni hesabınızla giriş yapın.</p>
+  <p class="u-warn" id="no-email-warn" hidden>Uyarı: hesabınızda e-posta adresi yok. E-posta doğrulaması açıldığında (E-posta Ayarları onaylanınca) bu hesapla giriş yapamazsınız. <a href="#admins">Yöneticiler</a> bölümünden "E-posta" ile adresinizi ekleyin.</p>
   <!-- Faaliyetler (js/admin.js) -->
   <div id="events-area">
     <section id="list-view">
       <div class="admin-head">
         <h1>Faaliyetler</h1>
         <div class="r-head-actions">
+          <label class="list-sort"><span>Göster</span>
+            <select id="event-filter">
+              <option value="">Tümü</option>
+              <option value="published">Yayında</option>
+              <option value="hidden">Yayında değil</option>
+            </select>
+          </label>
           <label class="list-sort"><span>Sıralama</span>
             <select id="event-sort">
               <option value="deadline">Son kayıt tarihi (yaklaşan önce)</option>
@@ -48,6 +57,19 @@
         </div>
       </div>
       <p class="form-status" id="list-status" role="status" aria-live="polite"></p>
+      <p class="hint ev-pub-hint">Yeni faaliyetler <strong>yayında değil</strong> olarak oluşturulur ve sitede görünmez. Hazır olunca <strong>“Yayınla”</strong> (göz simgesi) ile yayına alın.</p>
+
+      <!-- Published activities older than one year: offered to take off the site -->
+      <details class="old-events" id="old-events" hidden>
+        <summary><span id="old-events-title"></span></summary>
+        <p class="hint">Bu faaliyetlerin tarihinin üzerinden 1 yıldan fazla geçti. İstediklerinizi yayından kaldırarak pasif yapabilirsiniz: sitede görünmezler ama panelde, katılımcı listeleri ve galeri fotoğraflarıyla birlikte saklanmaya devam ederler. İstediğiniz zaman yeniden yayınlayabilirsiniz.</p>
+        <div class="g-toolbar">
+          <label class="check"><input type="checkbox" id="old-all"> Tümünü seç</label>
+          <button type="button" class="admin-secondary danger" id="old-unpublish" disabled>Seçilenleri yayından kaldır</button>
+        </div>
+        <ul class="old-list" id="old-list"></ul>
+      </details>
+
       <div class="admin-table-wrap">
         <table class="admin-table">
           <thead>
@@ -122,6 +144,7 @@
       </div>
 
       <form id="event-form" class="admin-form" novalidate>
+        <label class="check pub-check"><input type="checkbox" name="published"> <span><strong>Sitede yayınla</strong> — işaretli değilse faaliyet sitede görünmez (kart, kayıt formu ve galeri albümü dahil). Taslak olarak kaydedip sonra yayınlayabilirsiniz.</span></label>
         <fieldset>
           <legend>Genel bilgiler</legend>
           <div class="form-grid">
@@ -417,6 +440,7 @@
             <button type="button" class="btn g-upload-btn" id="g-approve-all">Tümünü onayla</button>
           </div>
           <p class="hint">Katılımcıların yüklediği fotoğraflar siz onaylayana kadar galeride görünmez. Büyük hâli için fotoğrafa tıklayın.</p>
+          <p class="u-warn" id="g-pending-expiry" hidden></p>
           <div class="g-toolbar">
             <label class="check"><input type="checkbox" id="g-pall"> Tümünü seç</label>
             <span class="g-bulk">
@@ -448,6 +472,130 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <!-- E-mail service (SMTP) settings (js/admin-mail.js) -->
+  <div id="mail-area" hidden>
+    <div class="admin-head">
+      <div>
+        <h1>E-posta Ayarları</h1>
+        <p class="hint">Sitenin e-posta gönderdiği hesap (SMTP). İletişim formu mesajları ve yönetici giriş kodları bu hesaptan gönderilir. Şifre sunucuda şifreli saklanır ve bu sayfada gösterilmez.</p>
+      </div>
+    </div>
+    <div class="m-mailbox" id="ms-state"></div>
+    <div class="m-mailbox" id="ms-verify"></div>
+    <p class="u-warn" id="ms-env" hidden></p>
+    <p class="form-status" id="ms-status" role="status" aria-live="polite"></p>
+
+    <form id="ms-form" class="admin-form" novalidate>
+      <fieldset>
+        <legend>Posta sunucusu</legend>
+        <p class="hint">Gmail için: sunucu <code>smtp.gmail.com</code>, port <code>465</code>, kullanıcı adı Gmail adresiniz, şifre olarak Google hesabında oluşturduğunuz <strong>uygulama şifresi</strong> (normal Gmail şifresi çalışmaz).</p>
+        <div class="form-grid">
+          <label><span>SMTP sunucusu *</span><input type="text" name="host" maxlength="253" placeholder="smtp.gmail.com" autocomplete="off" required></label>
+          <label><span>Port *</span><input type="number" name="port" min="1" max="65535" placeholder="465" required></label>
+          <label><span>Bağlantı güvenliği</span>
+            <select name="secure">
+              <option value="">Otomatik (465 → TLS, diğerleri → STARTTLS)</option>
+              <option value="tls">TLS / SSL (genelde 465)</option>
+              <option value="starttls">STARTTLS (genelde 587)</option>
+            </select>
+          </label>
+          <label><span>Kullanıcı adı *</span><input type="text" name="user" maxlength="200" placeholder="kulup@gmail.com" autocomplete="off" required></label>
+          <label><span id="ms-pass-label">Şifre *</span><input type="password" name="pass" maxlength="500" autocomplete="new-password"></label>
+          <label><span>Gönderen adresi</span><input type="email" name="from" maxlength="120" placeholder="Boşsa kullanıcı adı kullanılır"></label>
+          <label><span>Gönderen adı</span><input type="text" name="fromName" maxlength="80" placeholder="Manisa Dağcılık"></label>
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <button type="submit" class="btn">Kaydet</button>
+        <button type="button" class="admin-secondary danger" id="ms-delete" hidden>Ayarları sil</button>
+        <p class="form-status" id="ms-form-status" role="alert"></p>
+      </div>
+    </form>
+
+    <form id="ms-test-form" class="admin-form ms-test" novalidate>
+      <fieldset>
+        <legend>Deneme e-postası</legend>
+        <p class="hint">Ayarların çalıştığını görmek için bir deneme e-postası gönderin. Alıcı boşsa kendi hesabınızın e-posta adresine gönderilir.</p>
+        <div class="form-grid">
+          <label><span>Alıcı</span><input type="email" name="to" maxlength="120" placeholder="ornek@eposta.com"></label>
+        </div>
+      </fieldset>
+      <div class="form-actions">
+        <button type="submit" class="admin-secondary" id="ms-test-btn">Deneme e-postası gönder</button>
+        <p class="form-status" id="ms-test-status" role="status" aria-live="polite"></p>
+      </div>
+    </form>
+  </div>
+
+  <!-- Blocked IPs: fail2ban + the site's own limits (js/admin-bans.js) -->
+  <div id="bans-area" hidden>
+    <div class="admin-head">
+      <div>
+        <h1>Engellenen IP'ler</h1>
+        <p class="hint">Sunucudaki fail2ban'ın engellediği IP adresleri ve sitenin kendi geçici engelleri (hatalı giriş, form ve yükleme sınırları). Yanlışlıkla engellenen birinin engelini buradan kaldırabilirsiniz.</p>
+      </div>
+      <button type="button" class="admin-secondary" id="b-refresh">↻ Yenile</button>
+    </div>
+    <p class="form-status" id="b-status" role="status" aria-live="polite"></p>
+    <div class="r-filters b-filters">
+      <label><span>IP ara</span><input type="search" id="b-search" placeholder="örn. 192.168."></label>
+    </div>
+
+    <section class="b-section">
+      <h2>fail2ban</h2>
+      <p class="u-warn" id="b-f2b-error" hidden></p>
+      <div id="b-jails"></div>
+    </section>
+
+    <section class="b-section">
+      <h2>Sitenin kendi engelleri</h2>
+      <p class="hint">Bu engeller sunucu belleğinde tutulur ve süreleri dolunca kendiliğinden kalkar; sunucu yeniden başlatılınca hepsi silinir.</p>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>IP adresi</th><th>Neden</th><th>Deneme</th><th>Bitiş</th><th class="t-actions">İşlem</th></tr></thead>
+          <tbody id="b-app-rows"></tbody>
+        </table>
+      </div>
+      <p class="admin-empty" id="b-app-empty" hidden>Şu an sitenin engellediği IP yok.</p>
+    </section>
+  </div>
+
+  <!-- Admin accounts (js/admin-users.js) -->
+  <div id="admins-area" hidden>
+    <div class="admin-head">
+      <div>
+        <h1>Yöneticiler</h1>
+        <p class="hint">Panele giriş yapabilen hesaplar. Yeni yönetici buradan eklenir; Yönetim/Denetim Kurulu ve Teknik Birim üyelerine ise kendi kayıtlarındaki "Panel erişimi" bölümünden şifre verilir (e-postalarıyla giriş yaparlar). Kendi şifrenizi değiştirebilir, başka bir yöneticinin şifresini sıfırlayabilir veya hesabını silebilirsiniz.</p>
+      </div>
+      <button type="button" class="btn" id="u-add">+ Yönetici ekle</button>
+    </div>
+    <p class="u-warn" id="u-warn" hidden></p>
+    <p class="form-status" id="u-status" role="status" aria-live="polite"></p>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Kullanıcı adı</th><th>E-posta (giriş kodu)</th><th>Eklenme</th><th>Ekleyen</th><th class="t-actions">İşlemler</th></tr></thead>
+        <tbody id="u-rows"></tbody>
+      </table>
+    </div>
+
+    <dialog class="admin-dialog" id="u-dialog" aria-labelledby="u-title">
+      <form id="u-form" class="admin-form" novalidate>
+        <h2 id="u-title">Yönetici ekle</h2>
+        <p class="hint" id="u-hint"></p>
+        <label id="u-user-row"><span>Kullanıcı adı *</span><input type="text" name="user" maxlength="32" autocomplete="off" pattern="[A-Za-z0-9._\-]{3,32}"></label>
+        <label id="u-email-row"><span>E-posta *</span><input type="email" name="email" maxlength="120" autocomplete="off"></label>
+        <label id="u-current-row"><span>Mevcut şifreniz *</span><input type="password" name="current" autocomplete="current-password"></label>
+        <label id="u-pass-row"><span id="u-pass-label">Şifre *</span><input type="password" name="password" minlength="8" maxlength="200" autocomplete="new-password"></label>
+        <label id="u-pass2-row"><span>Şifre (tekrar) *</span><input type="password" name="password2" minlength="8" maxlength="200" autocomplete="new-password"></label>
+        <div class="form-actions">
+          <button type="submit" class="btn">Kaydet</button>
+          <button type="button" class="admin-secondary" id="u-cancel">Vazgeç</button>
+          <p class="form-status" id="u-form-status" role="alert"></p>
+        </div>
+      </form>
+    </dialog>
   </div>
 
   <!-- Other sections (js/admin-content.js) -->
@@ -516,6 +664,9 @@
   <script src="js/admin-participants.js"></script>
   <script src="js/admin-files.js"></script>
   <script src="js/admin-messages.js"></script>
+  <script src="js/admin-users.js"></script>
+  <script src="js/admin-bans.js"></script>
+  <script src="js/admin-mail.js"></script>
   <script src="js/admin-content.js"></script>
 </body>
 </html>

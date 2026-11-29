@@ -43,9 +43,6 @@ a:hover { color: var(--c-main); }
   background: var(--c-main); color: #fff;
   border-bottom: 3px solid var(--c-sky);
 }
-/* Top bar: social links + language */
-.topbar { background: var(--c-main-dark); font-size: .85rem; }
-.topbar-inner { display: flex; align-items: center; justify-content: flex-end; gap: 1rem; height: 36px; }
 .social { display: flex; align-items: center; gap: .35rem; list-style: none; margin: 0; padding: 0; }
 .social a {
   display: flex; align-items: center; justify-content: center; gap: .3rem;
@@ -952,7 +949,7 @@ a.admin-secondary { display: inline-block; text-decoration: none; }
   .nav-links {
     display: none; position: absolute; top: calc(100% + 3px); left: 0; right: 0;
     flex-direction: column; align-items: stretch; gap: 0;
-    max-height: calc(100vh - 110px); overflow-y: auto;
+    max-height: calc(100vh - 75px); overflow-y: auto;
     background: var(--c-main); padding: .5rem 1.25rem 1rem;
     border-bottom: 3px solid var(--c-sky);
   }
@@ -963,3 +960,122 @@ a.admin-secondary { display: inline-block; text-decoration: none; }
     border-top: 0; border-left: 3px solid var(--c-sky); margin: .2rem 0 .5rem .5rem;
   }
 }
+
+/* Admin accounts (admin → Yöneticiler) */
+.u-actions .admin-secondary { padding: .35rem .8rem; font-size: .85rem; margin-left: .35rem; }
+.login-setup-code input { font-family: ui-monospace, Consolas, monospace; letter-spacing: .15em; text-transform: uppercase; }
+.u-warn { margin: 0 0 1rem; padding: .7rem .9rem; border-radius: 8px; background: #fffaf0; border-left: 4px solid #e0a800; color: var(--c-text); font-size: .92rem; }
+.u-warn a { color: var(--c-main); font-weight: 600; }
+.u-missing { color: #b7791f; font-weight: 600; }
+.field-err { display: block; margin-top: .3rem; color: var(--c-cta); font-size: .82rem; font-weight: 600; }
+
+/* Blocked IPs (admin → Engellenen IP'ler) */
+.b-filters { grid-template-columns: minmax(0, 1fr); max-width: 360px; }
+.b-section { margin-bottom: 2rem; }
+.b-section h2 { color: var(--c-main); font-size: 1.25rem; margin: 0 0 .6rem; }
+.b-jail { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(35, 91, 118, .08); padding: 1rem 1.1rem; margin-bottom: 1rem; }
+.b-jail-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.b-jail-head h3 { margin: 0; color: var(--c-main); font-size: 1.05rem; }
+.b-jail-head h3 small { display: block; font-weight: 400; color: var(--c-muted, #5b7083); font-size: .82rem; margin-top: .15rem; }
+.b-ip-list { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
+.b-ip-list li { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .45rem .6rem; border: 1px solid var(--c-soft); border-radius: 8px; }
+.b-ip-list code, #b-app-rows code { font-size: .92rem; }
+.b-none { margin: .6rem 0 0; color: #5b7083; font-size: .9rem; }
+
+/* Activity publishing (admin → Faaliyetler) */
+.st-pub { margin-left: .3rem; }
+.st-live { background: #e3f4e8; color: #1e6b3a; }
+.st-draft { background: #fff3d6; color: #8a5a00; }
+.admin-table tr.is-draft td:not(.t-actions) { opacity: .72; }
+.ev-pub-hint { margin: 0 0 1rem; }
+.pub-check { display: flex; gap: .6rem; align-items: flex-start; padding: .8rem 1rem; margin-bottom: 1rem; border-radius: 10px; background: #fffaf0; border-left: 4px solid #e0a800; }
+.pub-check input { margin-top: .25rem; }
+.old-events { margin: 0 0 1.2rem; padding: .8rem 1rem; border-radius: 10px; background: #fff; border: 1px solid #f2d48a; box-shadow: 0 2px 10px rgba(35, 91, 118, .06); }
+.old-events summary { cursor: pointer; font-weight: 600; color: #8a5a00; }
+.old-events .hint { margin: .6rem 0; }
+.old-list { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .4rem; }
+.old-list li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .45rem .6rem; border: 1px solid var(--c-soft); border-radius: 8px; }
+.old-list small { color: #5b7083; margin-left: .3rem; }
+
+/* Panel access of board members */
+.access-badge { margin-left: .4rem; vertical-align: middle; }
+.access-box { border-left: 4px solid var(--c-main-light, #5bc0eb); }
+.access-box .access-remove { margin-top: .6rem; }
+.u-member { display: block; color: #5b7083; font-size: .82rem; margin-top: .15rem; }
+
+/* First start with admin/admin: only the admin accounts section */
+.setup-mode .side-list > li:not(:has([data-s="admins"])) { display: none; }
+.setup-mode .admin-nav .admin-link:not(.admin-logout) { display: none; }
+.setup-mode #admins-area .u-actions, .setup-mode #u-warn { display: none; }
+.setup-warn code { background: #fff; padding: 0 .3rem; border-radius: 4px; }
+
+/* E-mail settings */
+.ms-test { margin-top: 1.5rem; }
+#ms-state { margin-bottom: 1rem; }
+
+/* Corporate documents: attached file */
+.doc-download { display: inline-flex; align-items: center; gap: .5rem; margin-top: .6rem; padding: .55rem 1rem; border-radius: 8px; background: var(--c-main); color: #fff; font-weight: 600; text-decoration: none; }
+.doc-download:hover, .doc-download:focus-visible { background: var(--c-main-dark, #1a465b); color: #fff; }
+.doc-download-icon { font-size: 1.05rem; line-height: 1; }
+.doc-file { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.doc-file .doc-current { flex-basis: 100%; margin: 0; }
+.doc-file .form-status { flex-basis: 100%; margin: 0; }
+.doc-pick { cursor: pointer; }
+
+/* Social icons at the far right of the main menu */
+.nav-links { margin-left: auto; }
+.nav .social { flex-shrink: 0; padding-left: .6rem; border-left: 1px solid rgba(255, 255, 255, .2); }
+.nav .social a:hover, .nav .social a:focus-visible { background: var(--c-main-dark); }
+@media (max-width: 1000px) {
+  .nav .social { margin-left: auto; order: 2; border-left: 0; padding-left: 0; }
+  .nav .menu-toggle { order: 3; }
+}
+@media (max-width: 420px) {
+  .nav .social .social-text { display: none; }
+  .nav .social { gap: 0; }
+}
+
+/* Language switch next to the social icons (right end of the main menu) */
+.nav .lang-switch { flex-shrink: 0; }
+@media (max-width: 1000px) {
+  .nav .lang-switch { order: 2; }
+}
+@media (max-width: 420px) {
+  .nav { gap: .6rem; }
+  .nav .logo span { display: none; }
+}
+
+/* Registration page: cancel own registration */
+.reg-cancel { margin-top: 1.5rem; }
+.reg-cancel summary { cursor: pointer; font-weight: 600; color: var(--c-main); }
+.reg-cancel form { margin-top: .8rem; }
+.reg-cancel .hint { margin: 0 0 .8rem; }
+.reg-cancel-btn { margin-top: .4rem; }
+
+/* Home page cover with a background picture (admin → Ana Sayfa → Üst Bölüm) */
+.hero.has-image {
+  background: linear-gradient(180deg, rgba(23, 63, 83, .35), rgba(23, 63, 83, .6)), var(--hero-image) center / cover no-repeat;
+}
+.hero.has-image .hero-mountains { display: none; }
+#about-body p { max-width: 75ch; }
+
+/* Kayıtlarım page */
+.my-lookup { max-width: 760px; }
+.my-lookup .hint { margin: 0 0 .8rem; }
+#my-result { margin-top: 2rem; }
+.my-heading { color: var(--c-main); font-size: 1.3rem; margin: 0 0 1rem; }
+.my-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .8rem; }
+.my-item { display: flex; align-items: center; gap: 1rem; padding: .9rem 1rem; }
+.my-item img { width: 96px; height: 72px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+.my-body { flex: 1; min-width: 0; }
+.my-body h3 { margin: 0 0 .25rem; color: var(--c-main); font-size: 1.05rem; }
+.my-meta { margin: 0 0 .4rem; color: #5b7083; font-size: .9rem; }
+.my-item.is-past { opacity: .75; }
+.my-cancel { flex-shrink: 0; }
+.reg-cancel .my-link { display: inline-block; margin-top: .8rem; font-weight: 600; }
+@media (max-width: 600px) {
+  .my-item { flex-wrap: wrap; }
+  .my-item img { width: 72px; height: 56px; }
+  .my-cancel { width: 100%; }
+}
+.my-lookup .btn { margin-top: .8rem; }

@@ -50,7 +50,7 @@
     .then(async (r) => {
       const body = await r.json().catch(() => ({}));
       if (r.ok) { info = body; errorKey = ""; }
-      else errorKey = body.error === "closed" ? "upload.closed" : r.status === 403 ? "upload.invalid" : "upload.unavailable";
+      else errorKey = body.error === "closed" ? "upload.closed" : body.error === "expired" ? "upload.expired" : r.status === 403 ? "upload.invalid" : "upload.unavailable";
       renderInfo();
     })
     .catch(() => showError("upload.unavailable"));
@@ -103,7 +103,7 @@
       } catch (err) {
         failed++;
         if (err.status === 403) { // link closed or revoked while uploading
-          showError(err.message === "closed" ? "upload.closed" : "upload.invalid");
+          showError(err.message === "closed" ? "upload.closed" : err.message === "expired" ? "upload.expired" : "upload.invalid");
           return;
         }
       }

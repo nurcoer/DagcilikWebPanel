@@ -92,9 +92,9 @@
       td[0].textContent = i + 1;
       td[1].querySelector("strong").textContent = r.name;
       td[1].querySelector("small").textContent = r.email;
-      td[2].textContent = r.phone;
+      td[2].textContent = r.phone || (r.piiRemovedAt ? "silindi" : "—");
       td[3].textContent = r.stop || "—";
-      td[4].textContent = maskTc(r.tc);
+      td[4].textContent = r.tc ? maskTc(r.tc) : r.piiRemovedAt ? "silindi" : "—";
       td[5].textContent = r.license || "—";
       td[6].textContent = fmtTime(r.at);
       if (r.source === "admin") { const t = document.createElement("small"); t.className = "r-src"; t.textContent = "Yönetici ekledi"; td[6].appendChild(t); }
@@ -211,7 +211,7 @@
   $("p-export").addEventListener("click", () => {
     const esc = (v) => {
       let s = v === undefined || v === null ? "" : String(v);
-      if (/^[=+\-@]/.test(s)) s = "'" + s;
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     };
     const rows = [["#", "Kayıt türü", "Ad Soyad", "Telefon", "E-posta", "Durak", "T.C. Kimlik No", "Lisans No"]];

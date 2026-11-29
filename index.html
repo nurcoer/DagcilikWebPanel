@@ -11,27 +11,6 @@
 </head>
 <body>
   <header class="site-header">
-    <div class="topbar">
-      <div class="container topbar-inner">
-        <ul class="social" aria-label="Sosyal medya / Social media">
-          <li><a href="https://www.instagram.com/manisadagcilik/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>
-          </a></li>
-          <li><a href="https://www.facebook.com/manisaspildagcilik/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z" fill="currentColor"/></svg>
-          </a></li>
-          <li><a href="https://tdf.tr/tag/manisa/" target="_blank" rel="noopener" aria-label="Türkiye Dağcılık Federasyonu – Manisa" title="Türkiye Dağcılık Federasyonu – Manisa">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 20 L9 7 L13 14 L16 10 L22 20 Z" fill="currentColor"/><path d="M9 7 L10.8 10.3 L9 9.6 L7.4 10.1 Z" fill="#173F53"/></svg>
-            <span class="social-text">TDF</span>
-          </a></li>
-        </ul>
-        <div class="lang-switch" role="group" aria-label="Language">
-          <button type="button" data-lang="tr" aria-pressed="true">TR</button>
-          <button type="button" data-lang="en" aria-pressed="false">EN</button>
-        </div>
-      </div>
-    </div>
-
     <nav class="nav container">
       <a href="#top" class="logo" aria-label="Dağcılık">
         <img src="img/logo.png" alt="" width="48" height="48">
@@ -49,6 +28,8 @@
             <li><a href="icerik.html?b=board" data-i18n="nav.board">Yönetim Kurulu</a></li>
             <li><a href="icerik.html?b=audit" data-i18n="nav.audit">Denetim Kurulu</a></li>
             <li><a href="icerik.html?b=technical" data-i18n="nav.technical">Teknik Birim</a></li>
+            <li><a href="icerik.html?b=license" data-i18n="nav.license">Lisans</a></li>
+            <li><a href="icerik.html?b=prelicense" data-i18n="nav.prelicense">Ön Lisans</a></li>
             <li><a href="icerik.html?b=kvkk" data-i18n="nav.kvkk">KVKK Aydınlatma Metni</a></li>
           </ul>
         </li>
@@ -85,11 +66,28 @@
         <li class="has-sub">
           <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.login">Giriş Yap</button>
           <ul class="submenu submenu-right">
+            <li><a href="kayitlarim.html" data-i18n="nav.myRegs">Kayıtlarım</a></li>
             <li><a href="login.html" data-i18n="nav.adminLogin">Yönetici Girişi</a></li>
             <li><a href="#" data-i18n="nav.signup">Üye Ol</a></li>
           </ul>
         </li>
       </ul>
+      <ul class="social" aria-label="Sosyal medya / Social media">
+        <li><a href="https://www.instagram.com/manisadagcilik/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>
+        </a></li>
+        <li><a href="https://www.facebook.com/manisaspildagcilik/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z" fill="currentColor"/></svg>
+        </a></li>
+        <li><a href="https://tdf.tr/tag/manisa/" target="_blank" rel="noopener" aria-label="Türkiye Dağcılık Federasyonu – Manisa" title="Türkiye Dağcılık Federasyonu – Manisa">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 20 L9 7 L13 14 L16 10 L22 20 Z" fill="currentColor"/><path d="M9 7 L10.8 10.3 L9 9.6 L7.4 10.1 Z" fill="#173F53"/></svg>
+          <span class="social-text">TDF</span>
+        </a></li>
+      </ul>
+      <div class="lang-switch" role="group" aria-label="Language">
+        <button type="button" data-lang="tr" aria-pressed="true">TR</button>
+        <button type="button" data-lang="en" aria-pressed="false">EN</button>
+      </div>
     </nav>
   </header>
 
@@ -102,13 +100,13 @@
       <div class="hero-content container">
         <h1 data-i18n="hero.title">Zirveye giden yol burada başlar</h1>
         <p data-i18n="hero.subtitle">Türkiye'nin dağlarını keşfedin, güvenle tırmanın ve doğaya saygı gösterin.</p>
-        <a href="#peaks" class="btn" data-i18n="hero.cta">Zirveleri keşfet</a>
+        <a href="#peaks" class="btn" id="hero-cta" data-i18n="hero.cta">Zirveleri keşfet</a>
       </div>
     </section>
 
     <section id="about" class="section container">
       <h2 data-i18n="about.title">Hakkında</h2>
-      <p data-i18n="about.text">Dağcılık; dayanıklılık, planlama ve ekip çalışması gerektiren bir spordur. Bu site, yeni başlayanlardan deneyimli dağcılara kadar herkes için zirve bilgileri, güvenlik kuralları ve ekipman önerileri sunar.</p>
+      <div id="about-body"><p data-i18n="about.text">Dağcılık; dayanıklılık, planlama ve ekip çalışması gerektiren bir spordur. Bu site, yeni başlayanlardan deneyimli dağcılara kadar herkes için zirve bilgileri, güvenlik kuralları ve ekipman önerileri sunar.</p></div>
     </section>
 
     <section id="peaks" class="section section-alt">
@@ -120,7 +118,7 @@
 
     <section id="safety" class="section container">
       <h2 data-i18n="safety.title">Güvenlik kuralları</h2>
-      <ol class="tips">
+      <ol class="tips" id="safety-list">
         <li data-i18n="safety.1">Asla yalnız tırmanmayın; rotanızı ve dönüş saatinizi birine bildirin.</li>
         <li data-i18n="safety.2">Hava durumunu takip edin ve kötüleşirse geri dönmekten çekinmeyin.</li>
         <li data-i18n="safety.3">Yükseklik hastalığına karşı yavaş yükselin ve aklimatize olun.</li>
@@ -132,7 +130,7 @@
     <section id="gear" class="section section-alt">
       <div class="container">
         <h2 data-i18n="gear.title">Temel ekipman listesi</h2>
-        <ul class="gear-list">
+        <ul class="gear-list" id="gear-list">
           <li data-i18n="gear.1">Su geçirmez dağ botu</li>
           <li data-i18n="gear.2">Katmanlı giyim ve rüzgarlık</li>
           <li data-i18n="gear.3">Kask, emniyet kemeri ve ip</li>
@@ -177,6 +175,7 @@
   </footer>
 
   <script src="js/i18n.js"></script>
+  <script src="js/content-data.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>
