@@ -1,0 +1,8 @@
+{
+  "name": "dagcilik",
+  "private": true,
+  "description": "Bilingual mountaineering club website with an activities admin panel",
+  "scripts": {
+    "start": "node server.js"
+  }
+}

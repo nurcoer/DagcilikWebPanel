@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Faaliyet Kayıt Formu | Dağcılık</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <meta name="theme-color" content="#235B76">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-title-key="reg.pageTitle">
+  <header class="site-header">
+    <div class="topbar">
+      <div class="container topbar-inner">
+        <ul class="social" aria-label="Sosyal medya / Social media">
+          <li><a href="https://www.instagram.com/manisadagcilik/" target="_blank" rel="noopener" aria-label="Instagram" title="Instagram">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.5" cy="6.5" r="1.3" fill="currentColor"/></svg>
+          </a></li>
+          <li><a href="https://www.facebook.com/manisaspildagcilik/" target="_blank" rel="noopener" aria-label="Facebook" title="Facebook">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.9.3-1.5 1.5-1.5h1.5V4.4c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.1v3h2.5V21h2.9z" fill="currentColor"/></svg>
+          </a></li>
+          <li><a href="https://tdf.tr/tag/manisa/" target="_blank" rel="noopener" aria-label="Türkiye Dağcılık Federasyonu – Manisa" title="Türkiye Dağcılık Federasyonu – Manisa">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M2 20 L9 7 L13 14 L16 10 L22 20 Z" fill="currentColor"/><path d="M9 7 L10.8 10.3 L9 9.6 L7.4 10.1 Z" fill="#173F53"/></svg>
+            <span class="social-text">TDF</span>
+          </a></li>
+        </ul>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="tr" aria-pressed="true">TR</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav container">
+      <a href="index.html" class="logo" aria-label="Dağcılık">
+        <img src="img/logo.png" alt="" width="48" height="48">
+        <span data-i18n="brand">Dağcılık</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links" data-i18n-aria="menu">☰</button>
+      <ul class="nav-links" id="nav-links">
+        <li class="has-sub">
+          <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.corporate">Kurumsal</button>
+          <ul class="submenu">
+            <li><a href="icerik.html?b=announcements" data-i18n="nav.announcements">Bilgilendirmeler</a></li>
+            <li><a href="icerik.html?b=bylaws" data-i18n="nav.bylaws">Tüzük</a></li>
+            <li><a href="icerik.html?b=about" data-i18n="nav.aboutUs">Hakkımızda</a></li>
+            <li><a href="icerik.html?b=membership" data-i18n="nav.membership">Üyelik &amp; Lisans</a></li>
+            <li><a href="icerik.html?b=board" data-i18n="nav.board">Yönetim Kurulu</a></li>
+            <li><a href="icerik.html?b=audit" data-i18n="nav.audit">Denetim Kurulu</a></li>
+            <li><a href="icerik.html?b=technical" data-i18n="nav.technical">Teknik Birim</a></li>
+            <li><a href="icerik.html?b=kvkk" data-i18n="nav.kvkk">KVKK Aydınlatma Metni</a></li>
+          </ul>
+        </li>
+        <li class="has-sub">
+          <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.events">Etkinlik</button>
+          <ul class="submenu">
+            <li><a href="faaliyetler.html" data-i18n="nav.outdoor">Doğa Sporları Faaliyeti</a></li>
+            <li><a href="faaliyetler.html#mountaineering" data-i18n="nav.mountaineering">Dağcılık</a></li>
+            <li><a href="faaliyetler.html#rock" data-i18n="nav.rock">Kaya Tırmanış</a></li>
+            <li><a href="faaliyetler.html#hiking" data-i18n="nav.hiking">Doğa Yürüyüşü (Hiking)</a></li>
+          </ul>
+        </li>
+        <li class="has-sub">
+          <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.training">Eğitim</button>
+          <ul class="submenu">
+            <li><a href="faaliyetler.html#tr-mountaineering" data-i18n="nav.trMountaineering">Dağcılık Eğitimi</a></li>
+            <li><a href="faaliyetler.html#tr-rock" data-i18n="nav.trRock">Kaya Tırmanış Eğitimi</a></li>
+            <li><a href="faaliyetler.html#tr-ice" data-i18n="nav.trIce">Buz Tırmanış Eğitimi</a></li>
+            <li><a href="faaliyetler.html#tr-trad" data-i18n="nav.trTrad">Geleneksel Tırmanış Eğitimi</a></li>
+          </ul>
+        </li>
+        <li><a href="icerik.html?b=news" data-i18n="nav.news">Haberler</a></li>
+        <li><a href="galeri.html" data-i18n="nav.gallery">Galeri</a></li>
+        <li class="has-sub">
+          <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.blog">Blog</button>
+          <ul class="submenu">
+            <li><a href="icerik.html?b=films" data-i18n="nav.films">Film Önerileri</a></li>
+            <li><a href="icerik.html?b=articles" data-i18n="nav.articles">Dağcılık ve Tırmanış Yazıları</a></li>
+            <li><a href="icerik.html?b=gear" data-i18n="nav.gear">Dağcılık Ekipmanları</a></li>
+            <li><a href="icerik.html?b=reports" data-i18n="nav.reports">Faaliyet Raporları</a></li>
+          </ul>
+        </li>
+        <li><a href="icerik.html?b=contact" data-i18n="nav.contact">İletişim</a></li>
+        <li class="has-sub">
+          <button type="button" class="sub-toggle" aria-expanded="false" data-i18n="nav.login">Giriş Yap</button>
+          <ul class="submenu submenu-right">
+            <li><a href="login.html" data-i18n="nav.adminLogin">Yönetici Girişi</a></li>
+            <li><a href="#" data-i18n="nav.signup">Üye Ol</a></li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Registration for one activity: kayit.html?e=<activity id> (js/register-page.js) -->
+  <main id="top">
+    <section class="page-head">
+      <div class="container">
+        <p class="page-kicker" data-i18n="reg.pageTitle">Faaliyet Kayıt Formu</p>
+        <h1 id="r-title"></h1>
+        <p id="r-sub"></p>
+      </div>
+    </section>
+
+    <section class="section container reg-section">
+      <div class="reg-layout" id="reg-main" hidden>
+        <form class="reg-card" id="reg-form" novalidate>
+          <p class="upload-note" id="r-members" data-i18n="reg.membersNote" hidden></p>
+          <label class="reg-field">
+            <span><span data-i18n="reg.name">Ad Soyad</span> <b class="req">*</b></span>
+            <input type="text" name="name" autocomplete="name" maxlength="80" required>
+          </label>
+          <div class="reg-row">
+            <label class="reg-field">
+              <span><span data-i18n="reg.phone">Telefon</span> <b class="req">*</b></span>
+              <input type="tel" name="phone" autocomplete="tel" maxlength="20" placeholder="05xx xxx xx xx" required>
+            </label>
+            <label class="reg-field">
+              <span><span data-i18n="reg.email">E-posta</span> <b class="req">*</b></span>
+              <input type="email" name="email" autocomplete="email" maxlength="120" required>
+            </label>
+          </div>
+          <div class="reg-row">
+            <label class="reg-field" id="f-tc" hidden>
+              <span><span data-i18n="reg.tc">T.C. Kimlik No</span> <b class="req">*</b><small class="opt"></small></span>
+              <input type="text" name="tc" inputmode="numeric" autocomplete="off" maxlength="11">
+            </label>
+            <label class="reg-field" id="f-license" hidden>
+              <span><span data-i18n="reg.license">Lisans No</span> <b class="req">*</b><small class="opt"></small></span>
+              <input type="text" name="license" autocomplete="off" maxlength="30">
+              <small class="reg-hint" data-i18n="reg.licenseHint"></small>
+            </label>
+          </div>
+          <fieldset class="reg-stops" id="f-stop" hidden>
+            <legend><span data-i18n="reg.stop">Katılacağınız durak</span> <b class="req">*</b></legend>
+            <div id="r-stops"></div>
+          </fieldset>
+          <label class="reg-consent" id="f-consent">
+            <input type="checkbox" name="consent" required>
+            <span id="r-consent"></span>
+          </label>
+          <button type="submit" class="btn" data-i18n="reg.submit">Kaydı tamamla</button>
+          <p class="form-status" id="r-status" role="alert"></p>
+        </form>
+
+        <aside class="reg-card reg-summary" id="r-summary"></aside>
+      </div>
+
+      <div class="reg-card reg-message" id="reg-message" hidden>
+        <h2 id="r-msg-title"></h2>
+        <p id="r-msg"></p>
+        <a class="btn btn-outline" href="faaliyetler.html" data-i18n="reg.back">← Faaliyetlere dön</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <img class="footer-logo" src="img/logo.png" alt="" width="72" height="72">
+      <p>© <span id="year"></span> <span data-i18n="brand">Dağcılık</span>. <span data-i18n="footer.rights">Tüm hakları saklıdır.</span></p>
+    </div>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/events-data.js"></script>
+  <script src="js/register-page.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

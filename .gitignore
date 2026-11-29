@@ -10,3 +10,7 @@ Desktop.ini
 # Dependencies / logs
 node_modules/
 *.log
+
+# Admin account and data backups (server.js)
+data/
+js/*.tmp
