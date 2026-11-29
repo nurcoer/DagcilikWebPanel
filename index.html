@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dağcılık</title>
+  <meta name="description" content="Dağcılık: zirveler, güvenlik ve ekipman rehberi / Mountaineering: peaks, safety and gear guide">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav container">
+      <a href="#top" class="logo" aria-label="Dağcılık">
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true"><path d="M2 28 L12 10 L17 18 L21 12 L30 28 Z" fill="currentColor"/><path d="M12 10 L14.5 14.5 L12 13.5 L9.8 14 Z" fill="#fff"/></svg>
+        <span data-i18n="brand">Dağcılık</span>
+      </a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links" data-i18n-aria="menu">☰</button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="#about" data-i18n="nav.about">Hakkında</a></li>
+        <li><a href="#peaks" data-i18n="nav.peaks">Zirveler</a></li>
+        <li><a href="#safety" data-i18n="nav.safety">Güvenlik</a></li>
+        <li><a href="#gear" data-i18n="nav.gear">Ekipman</a></li>
+        <li><a href="#contact" data-i18n="nav.contact">İletişim</a></li>
+        <li class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="tr" aria-pressed="true">TR</button>
+          <button type="button" data-lang="en" aria-pressed="false">EN</button>
+        </li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <svg class="hero-mountains" viewBox="0 0 1440 400" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 400 L0 260 L180 120 L300 220 L480 60 L640 230 L760 150 L920 280 L1100 90 L1260 210 L1440 140 L1440 400 Z" fill="#2c3e50" opacity=".55"/>
+        <path d="M0 400 L0 310 L220 200 L380 290 L560 170 L720 300 L900 190 L1080 300 L1260 230 L1440 290 L1440 400 Z" fill="#1b2631"/>
+      </svg>
+      <div class="hero-content container">
+        <h1 data-i18n="hero.title">Zirveye giden yol burada başlar</h1>
+        <p data-i18n="hero.subtitle">Türkiye'nin dağlarını keşfedin, güvenle tırmanın ve doğaya saygı gösterin.</p>
+        <a href="#peaks" class="btn" data-i18n="hero.cta">Zirveleri keşfet</a>
+      </div>
+    </section>
+
+    <section id="about" class="section container">
+      <h2 data-i18n="about.title">Hakkında</h2>
+      <p data-i18n="about.text">Dağcılık; dayanıklılık, planlama ve ekip çalışması gerektiren bir spordur. Bu site, yeni başlayanlardan deneyimli dağcılara kadar herkes için zirve bilgileri, güvenlik kuralları ve ekipman önerileri sunar.</p>
+    </section>
+
+    <section id="peaks" class="section section-alt">
+      <div class="container">
+        <h2 data-i18n="peaks.title">Öne çıkan zirveler</h2>
+        <div class="cards" id="peak-cards"></div>
+      </div>
+    </section>
+
+    <section id="safety" class="section container">
+      <h2 data-i18n="safety.title">Güvenlik kuralları</h2>
+      <ol class="tips">
+        <li data-i18n="safety.1">Asla yalnız tırmanmayın; rotanızı ve dönüş saatinizi birine bildirin.</li>
+        <li data-i18n="safety.2">Hava durumunu takip edin ve kötüleşirse geri dönmekten çekinmeyin.</li>
+        <li data-i18n="safety.3">Yükseklik hastalığına karşı yavaş yükselin ve aklimatize olun.</li>
+        <li data-i18n="safety.4">Bol su için, enerji verici yiyecekler taşıyın.</li>
+        <li data-i18n="safety.5">Acil durumlar için 112'yi arayın; ilk yardım çantasını yanınızdan ayırmayın.</li>
+      </ol>
+    </section>
+
+    <section id="gear" class="section section-alt">
+      <div class="container">
+        <h2 data-i18n="gear.title">Temel ekipman listesi</h2>
+        <ul class="gear-list">
+          <li data-i18n="gear.1">Su geçirmez dağ botu</li>
+          <li data-i18n="gear.2">Katmanlı giyim ve rüzgarlık</li>
+          <li data-i18n="gear.3">Kask, emniyet kemeri ve ip</li>
+          <li data-i18n="gear.4">Kazma ve krampon (karlı rotalar için)</li>
+          <li data-i18n="gear.5">Kafa lambası ve yedek pil</li>
+          <li data-i18n="gear.6">Harita, pusula ve GPS</li>
+          <li data-i18n="gear.7">Güneş gözlüğü ve güneş kremi</li>
+          <li data-i18n="gear.8">İlk yardım çantası</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="contact" class="section container">
+      <h2 data-i18n="contact.title">İletişim</h2>
+      <p data-i18n="contact.text">Sorularınız veya grup tırmanışlarına katılmak için bize yazın.</p>
+      <form class="contact-form" id="contact-form" novalidate>
+        <label>
+          <span data-i18n="contact.name">Adınız</span>
+          <input type="text" name="name" required>
+        </label>
+        <label>
+          <span data-i18n="contact.email">E-posta</span>
+          <input type="email" name="email" required>
+        </label>
+        <label>
+          <span data-i18n="contact.message">Mesajınız</span>
+          <textarea name="message" rows="5" required></textarea>
+        </label>
+        <button type="submit" class="btn" data-i18n="contact.send">Gönder</button>
+        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© <span id="year"></span> <span data-i18n="brand">Dağcılık</span>. <span data-i18n="footer.rights">Tüm hakları saklıdır.</span></p>
+    </div>
+  </footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
