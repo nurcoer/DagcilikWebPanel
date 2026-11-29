@@ -105,6 +105,7 @@
     unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.5-2"/>',
     people: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/>',
     gallery: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
+    helmet: '<path d="M4 15a8 8 0 0 1 16 0v2H4z"/><path d="M12 7V4M9 7.6l-1-2.6M15 7.6l1-2.6M2 19h20"/>',
     edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeOff: '<path d="M3 3l18 18M10.6 5.1A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -220,6 +221,7 @@
           ${e.published !== false ? iconBtn("unpublish", "eye", "Yayında — yayından kaldırmak için tıklayın") : iconBtn("publish", "eyeOff", "Yayında değil — yayınlamak için tıklayın", "is-closed")}
           ${canToggle ? iconBtn("toggle", isOpen ? "lock" : "unlock", isOpen ? "Katılıma kapat (sitede “Katılıma kapalı” görünür)" : "Katılıma aç", isOpen ? "" : "is-closed") : ""}
           ${iconBtn("people", "people", "Katılımcılar")}
+          ${iconBtn("equipment", "helmet", "Verilen ekipman")}
           ${iconBtn("gallery", "gallery", galleryLabel(e.id), hasPending(e.id) ? "has-alert" : "")}
           ${iconBtn("edit", "edit", "Düzenle")}
           ${iconBtn("copy", "copy", "Kopyala")}
@@ -267,6 +269,10 @@
     if (b.dataset.act === "gallery") { // opens this activity in Galeri (QR code, photos, approvals)
       window.Admin.galleryOpen = data[i].id;
       location.hash = "#gallery";
+    }
+    if (b.dataset.act === "equipment") { // who got which item on this activity (Ekipman)
+      window.Admin.equipmentOpen = data[i].id;
+      location.hash = "#equipment";
     }
     if (b.dataset.act === "copy") openEditor(i, true);
     if (b.dataset.act === "toggle") {

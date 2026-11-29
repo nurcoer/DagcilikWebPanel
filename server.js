@@ -1369,6 +1369,104 @@ function saveManual(body) {
   return { slots, events: readEvents() };
 }
 
+// ---------- Equipment (admin panel → Ekipman) ----------
+// Club inventory (e.g. "Kask", 5 pcs) and who got which item on each activity. Admin only: kept in
+// data/equipment.json, never written to a public js/*-data.js file.
+// { items: [{ id, name, total, note }], loans: { eventId: [{ id, item, person, qty, returned, note }] } }
+const EQUIPMENT_FILE = path.join(DATA_DIR, "equipment.json");
+function readEquipment() {
+  try {
+    const d = JSON.parse(fs.readFileSync(EQUIPMENT_FILE, "utf8"));
+    return { items: Array.isArray(d.items) ? d.items : [], loans: d.loans && typeof d.loans === "object" ? d.loans : {} };
+  } catch { return { items: [], loans: {} }; }
+}
+function writeEquipment(d) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const tmp = EQUIPMENT_FILE + ".tmp";
+  fs.writeFileSync(tmp, JSON.stringify(d, null, 1));
+  fs.renameSync(tmp, EQUIPMENT_FILE);
+}
+const eqText = (v, max, field, line, required) => {
+  const s = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
+  if (required && !s) throw httpError(400, `${line}. satır: ${field} boş olamaz`);
+  if (s.length > max) throw httpError(400, `${line}. satır: ${field} en fazla ${max} karakter`);
+  return s;
+};
+const eqInt = (v, min, max, field, line) => {
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < min || n > max) throw httpError(400, `${line}. satır: ${field} ${min}–${max} arasında bir tam sayı olmalı`);
+  return n;
+};
+// pieces of each item given out and not returned yet (optionally leaving one activity out)
+function itemsOut(loans, exceptEvent) {
+  const out = {};
+  Object.entries(loans).forEach(([ev, rows]) => {
+    if (ev === exceptEvent || !Array.isArray(rows)) return;
+    rows.forEach((r) => { if (!r.returned) out[r.item] = (out[r.item] || 0) + r.qty; });
+  });
+  return out;
+}
+function saveEquipmentItems(body) {
+  if (!Array.isArray(body.items) || body.items.length > 1000) throw httpError(400, "Liste bekleniyor");
+  const d = readEquipment();
+  const seen = new Set();
+  const items = body.items.map((x, i) => {
+    const line = i + 1;
+    const id = x && typeof x.id === "string" && ID_RE.test(x.id) ? x.id : newId();
+    if (seen.has(id)) throw httpError(400, `${line}. satır: yinelenen kayıt`);
+    seen.add(id);
+    const name = eqText(x && x.name, 80, "ekipman adı", line, true);
+    const total = eqInt(x && x.total, 0, 100000, "adet", line);
+    const note = eqText(x && x.note, 200, "not", line);
+    return note ? { id, name, total, note } : { id, name, total };
+  });
+  const names = new Set();
+  items.forEach((it) => {
+    const k = it.name.toLocaleLowerCase("tr");
+    if (names.has(k)) throw httpError(400, `“${it.name}” listede iki kez var`);
+    names.add(k);
+  });
+  // an item that is on any activity's list can't be deleted (the history would lose its name)
+  const used = new Set(Object.values(d.loans).flat().map((r) => r.item));
+  const gone = d.items.filter((it) => !seen.has(it.id) && used.has(it.id));
+  if (gone.length) throw httpError(400, `“${gone[0].name}” faaliyetlerde verilmiş olarak kayıtlı, silinemez. Önce o faaliyetlerin ekipman listesinden çıkarın.`);
+  d.items = items;
+  writeEquipment(d);
+  return d;
+}
+function saveEquipmentLoans(body) {
+  const ev = typeof body.event === "string" && ID_RE.test(body.event) ? findEvent(body.event) : null;
+  const d = readEquipment();
+  // a deleted activity's list can still be edited (e.g. to mark items returned) but not created
+  if (!ev && !(typeof body.event === "string" && d.loans[body.event])) throw httpError(404, "Faaliyet bulunamadı");
+  if (!Array.isArray(body.rows) || body.rows.length > 2000) throw httpError(400, "Geçersiz liste");
+  const byId = new Map(d.items.map((it) => [it.id, it]));
+  const rows = body.rows.map((x, i) => {
+    const line = i + 1;
+    const item = x && byId.has(x.item) ? x.item : null;
+    if (!item) throw httpError(400, `${line}. satır: ekipman seçin`);
+    const person = eqText(x.person, 80, "kişi", line, true);
+    const qty = eqInt(x.qty, 1, 1000, "adet", line);
+    const note = eqText(x.note, 200, "not", line);
+    const id = typeof x.id === "string" && ID_RE.test(x.id) ? x.id : newId();
+    const r = { id, item, person, qty, returned: x.returned === true };
+    if (note) r.note = note;
+    return r;
+  });
+  // stock check: given here and not returned + still out on other activities ≤ total
+  const out = itemsOut(d.loans, body.event);
+  const here = {};
+  rows.forEach((r) => { if (!r.returned) here[r.item] = (here[r.item] || 0) + r.qty; });
+  const over = Object.keys(here).filter((k) => here[k] + (out[k] || 0) > byId.get(k).total);
+  if (over.length && body.force !== true) {
+    const it = byId.get(over[0]);
+    throw httpError(409, `full:${it.name}: toplam ${it.total} adet, başka faaliyetlerde iade edilmemiş ${out[over[0]] || 0}, bu faaliyette ${here[over[0]]}`);
+  }
+  if (rows.length) d.loans[body.event] = rows; else delete d.loans[body.event];
+  writeEquipment(d);
+  return d;
+}
+
 // ---------- E-mail service settings (admin panel → E-posta Ayarları) ----------
 // SMTP account used for the contact form and the login codes. The password is never sent back to
 // the browser; leaving it empty when saving keeps the current one.
@@ -1994,6 +2092,9 @@ Tarih: ${new Date().toLocaleString("tr-TR")}`
     const body = await readJson(req, 256 * 1024);
     return send(res, 200, saveManual(body));
   }
+  if (pathname === "/api/equipment" && req.method === "GET") return send(res, 200, readEquipment());
+  if (pathname === "/api/equipment/items" && req.method === "PUT") return send(res, 200, saveEquipmentItems(await readJson(req, 512 * 1024)));
+  if (pathname === "/api/equipment/loans" && req.method === "PUT") return send(res, 200, saveEquipmentLoans(await readJson(req, 512 * 1024)));
   if (pathname === "/api/registrations/add" && req.method === "POST") {
     const body = await readJson(req, 16 * 1024);
     return send(res, 200, adminAddReg(body, session.user));

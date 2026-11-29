@@ -46,6 +46,11 @@ Herkese açık sayfalar tamamen statiktir; herhangi bir statik sunucuda çalış
   - Kayıtlar Excel için CSV olarak indirilebilir.
   - Yönetici kendisi katılımcı ekleyebilir.
   - "Form dışı" katılımcı satırları düzenlenebilir: kişiler kurullardan seçilir ya da elle yazılır.
+- **Ekipman** (yalnızca panelde görünür, `data/equipment.json` içinde saklanır)
+  - Ekipman listesinde her ekipmanın adı, toplam adedi ve notu tutulur (örn. Kask, 5 adet). Dışarıdaki ve mevcut adet de gösterilir.
+  - Faaliyete göre kime hangi ekipmanın kaç adet verildiği girilir. Kişi, faaliyetin katılımcılarından seçilebilir ya da elle yazılabilir. İade edilen ekipman işaretlenir.
+  - Stok aşılırsa uyarı çıkar. İade edilmemiş ekipmanlar tüm faaliyetler için tek listede görünür.
+  - Faaliyet satırındaki kask simgesi o faaliyetin ekipman listesini açar.
 - **Galeri:** QR kodu oluşturma (PNG, bağlantı, WhatsApp), onay bekleyen fotoğraflar (menüde kırmızı sayaç), fotoğraf ekleme ve silme.
 - **Mesajlar:** İletişim formundan gelen mesajlar ve deneme e-postası gönderme.
 - **Dosyalar**

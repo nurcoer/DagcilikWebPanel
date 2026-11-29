@@ -574,6 +574,23 @@ body:not(.admin-body) > main { flex: 1; }
   .p-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Admin → Ekipman */
+.p-slot.eq-item, .eq-head.eq-item { grid-template-columns: 2.2rem minmax(0, 1.6fr) 6.5rem 5rem 5rem minmax(0, 1.4fr) auto; }
+.p-slot.eq-loan, .eq-head.eq-loan { grid-template-columns: 2.2rem minmax(0, 1.4fr) minmax(0, 1.4fr) 5rem 3rem minmax(0, 1.2fr) auto; }
+.eq-head { display: grid; gap: .5rem; margin-top: .75rem; font-size: .8rem; font-weight: 600; color: var(--c-muted); }
+.eq-head + .p-slots { margin-top: .35rem; }
+.eq-num { text-align: center; font-weight: 600; color: var(--c-main); }
+.eq-num.is-over { color: var(--c-cta); }
+.eq-check { display: grid; place-items: center; }
+.eq-check input { width: 1.2rem; height: 1.2rem; accent-color: var(--c-main); }
+.p-slot.is-returned input[type="text"], .p-slot.is-returned select { color: var(--c-muted); background: var(--c-pale); }
+.eq-filters { grid-template-columns: minmax(0, 1fr); max-width: 40rem; }
+@media (max-width: 900px) {
+  .eq-head { display: none; }
+  .p-slot.eq-item, .p-slot.eq-loan { grid-template-columns: 2.2rem minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .p-slot.eq-item > :nth-child(6), .p-slot.eq-loan > :nth-child(6) { grid-column: 2 / 4; }
+}
+
 /* Admin → Dosyalar */
 .f-drop {
   display: grid; justify-items: center; gap: .3rem; padding: 1.5rem 1rem; margin-bottom: 1rem; text-align: center; cursor: pointer;
