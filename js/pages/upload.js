@@ -1,5 +1,5 @@
 // Photo upload page for participants (yukle.html?e=<activity id>&k=<token>), opened from
-// the activity's QR code. Photos are resized in the browser (js/image-resize.js) and
+// the activity's QR code. Photos are resized in the browser (js/common/image-resize.js) and
 // sent one by one to server.js, which adds them to the gallery.
 (function () {
   const $ = (id) => document.getElementById(id);

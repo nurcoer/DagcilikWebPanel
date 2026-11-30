@@ -173,7 +173,9 @@
 
   // Admin sidebar order; groups open and close
   const ADMIN_MENU = [
-    "events", "registrations", "equipment", "messages", "mail", "files", "gallery",
+    "events", "registrations",
+    { group: "Ekipmanlar", items: ["equipment", "equipmentLoans"] },
+    "messages", "mail", "files", "gallery",
     { group: "Ana Sayfa", items: ["homeHero", "homeAbout", "safety", "basicGear"] },
     "board", "audit", "technical", "news",
     { group: "Blog", items: ["films", "articles", "gear", "reports"] },

@@ -1,7 +1,7 @@
 // Translations. Add a key here and use it with data-i18n="key" in the HTML.
 const translations = {
   tr: {
-    "brand": "Dağcılık",
+    "brand": "Manisa Dağcılık",
     "menu": "Menü",
     "nav.corporate": "Kurumsal",
     "nav.announcements": "Bilgilendirmeler",

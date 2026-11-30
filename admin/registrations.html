@@ -1,0 +1,57 @@
+<!-- Participants: registrations from the activity forms (js/admin/registrations.js) -->
+<div id="registrations-area" hidden>
+  <div class="admin-head">
+    <div>
+      <h1>Katılımcılar</h1>
+      <p class="hint">Faaliyet kayıt formlarından gelen kayıtlar. T.C. numaraları ekranda gizlenir, Excel dosyasında tam yer alır. Faaliyet bittikten sonra artık gerekmeyen kayıtları silmeniz önerilir (KVKK).</p>
+    </div>
+    <div class="r-head-actions">
+      <button type="button" class="btn" id="r-add">+ Katılımcı ekle</button>
+      <button type="button" class="admin-secondary" id="r-export">Excel'e aktar (CSV)</button>
+    </div>
+  </div>
+  <div class="r-tabs" role="tablist">
+    <button type="button" role="tab" aria-selected="true" data-view="regs">Kayıtlar</button>
+    <button type="button" role="tab" aria-selected="false" data-view="people">Kişiler ve katıldıkları faaliyetler</button>
+  </div>
+  <div class="r-filters">
+    <label><span>Faaliyet</span><select id="r-event"></select></label>
+    <label><span>Ara</span><input type="search" id="r-search" placeholder="Ad, telefon, e-posta, T.C., lisans"></label>
+  </div>
+  <div class="r-summary" id="r-summary" hidden></div>
+  <div class="g-toolbar" id="r-toolbar" hidden>
+    <label class="check"><input type="checkbox" id="r-all"> Tümünü seç</label>
+    <button type="button" class="admin-secondary danger" id="r-del-sel" disabled>Seçilen kayıtları sil</button>
+  </div>
+  <p class="form-status" id="r-list-status" role="status" aria-live="polite"></p>
+  <div class="admin-table-wrap">
+    <table class="admin-table r-table">
+      <thead id="r-head"></thead>
+      <tbody id="r-rows"></tbody>
+    </table>
+  </div>
+  <p class="admin-empty" id="r-empty" hidden>Gösterilecek kayıt yok.</p>
+
+  <dialog class="admin-dialog" id="r-add-dialog" aria-labelledby="r-add-title">
+    <form id="r-add-form" class="admin-form" novalidate>
+      <h2 id="r-add-title">Katılımcı ekle</h2>
+      <p class="hint">Telefonla veya yüz yüze kaydolan kişileri buradan ekleyin. Faaliyet katılıma kapalı ya da son katılım tarihi geçmiş olsa da ekleyebilirsiniz.</p>
+      <label><span>Faaliyet *</span><select name="event" required></select></label>
+      <p class="r-add-state" id="r-add-state"></p>
+      <label><span>Ad Soyad *</span><input type="text" name="name" maxlength="80" autocomplete="off" required></label>
+      <div class="form-grid">
+        <label><span>Telefon *</span><input type="tel" name="phone" maxlength="20" placeholder="05xx xxx xx xx" required></label>
+        <label><span>E-posta *</span><input type="email" name="email" maxlength="120" required></label>
+        <label id="r-add-tc"><span>T.C. kimlik no</span><input type="text" name="tc" inputmode="numeric" maxlength="11" autocomplete="off"></label>
+        <label id="r-add-license"><span>Lisans no</span><input type="text" name="license" maxlength="30" autocomplete="off"></label>
+        <label id="r-add-stop"><span>Durak *</span><select name="stop"></select></label>
+      </div>
+      <label class="check"><input type="checkbox" name="consent" required> Kişinin KVKK onayını aldım (kişisel verilerinin faaliyet organizasyonu, sigorta ve acil durum iletişimi için işlenmesi)</label>
+      <div class="form-actions">
+        <button type="submit" class="btn">Ekle</button>
+        <button type="button" class="admin-secondary" id="r-add-cancel">Vazgeç</button>
+        <p class="form-status" id="r-add-status" role="alert"></p>
+      </div>
+    </form>
+  </dialog>
+</div>

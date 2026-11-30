@@ -1,5 +1,5 @@
 // Admin panel: sidebar menu, section routing (#hash) and generic CRUD for every
-// section in js/content-schema.js. Activities ("events") are handled by js/admin.js.
+// section in js/content-schema.js. Activities ("events") are handled by js/admin/events.js.
 (function () {
   const $ = (id) => document.getElementById(id);
   const SCHEMA = window.CONTENT_SCHEMA || {};
@@ -20,11 +20,11 @@
   Object.keys(SCHEMA).forEach((k) => {
     content[k] = typeof siteContent !== "undefined" && Array.isArray(siteContent[k]) ? JSON.parse(JSON.stringify(siteContent[k])) : [];
   });
-  // Up-to-date section lists for other parts of the panel (e.g. contact picker in js/admin.js)
+  // Up-to-date section lists for other parts of the panel (e.g. contact picker in js/admin/events.js)
   window.Admin.getContent = (key) => content[key] || [];
   const counts = { events: typeof events !== "undefined" ? events.length : 0 };
   counts.gallery = typeof gallery !== "undefined" ? Object.values(gallery).reduce((n, l) => n + (Array.isArray(l) ? l.length : 0), 0) : 0;
-  const CUSTOM = { events: "Faaliyetler", registrations: "Katılımcılar", equipment: "Ekipman", messages: "Mesajlar", files: "Dosyalar", gallery: "Galeri", admins: "Yöneticiler", bans: "Engellenen IP'ler", mail: "E-posta Ayarları" }; // sections with their own script
+  const CUSTOM = { events: "Faaliyetler", registrations: "Katılımcılar", equipment: "Ekipman Listesi", equipmentLoans: "Ekipman Dağılımı", messages: "Mesajlar", files: "Dosyalar", gallery: "Galeri", admins: "Yöneticiler", bans: "Engellenen IP'ler", mail: "E-posta Ayarları" }; // sections with their own script
   Object.keys(content).forEach((k) => (counts[k] = content[k].length));
 
   // ---------- Sidebar ----------
@@ -32,6 +32,7 @@
     events: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     registrations: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>',
     equipment: '<path d="M4 15a8 8 0 0 1 16 0v2H4z"/><path d="M12 7V4M9 7.6l-1-2.6M15 7.6l1-2.6M2 19h20"/>',
+    Ekipmanlar: '<path d="M4 15a8 8 0 0 1 16 0v2H4z"/><path d="M12 7V4M9 7.6l-1-2.6M15 7.6l1-2.6M2 19h20"/>',
     messages: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
     files: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
     gallery: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
@@ -131,7 +132,9 @@
     $("gallery-area").hidden = key !== "gallery";
     $("registrations-area").hidden = key !== "registrations";
     $("messages-area").hidden = key !== "messages";
-    $("equipment-area").hidden = key !== "equipment";
+    $("equipment-area").hidden = key !== "equipment" && key !== "equipmentLoans";
+    ["eq-list-head", "eq-list-page"].forEach((id) => ($(id).hidden = key !== "equipment"));
+    ["eq-dist-head", "eq-dist-page"].forEach((id) => ($(id).hidden = key !== "equipmentLoans"));
     $("files-area").hidden = key !== "files";
     $("admins-area").hidden = key !== "admins";
     $("bans-area").hidden = key !== "bans";
@@ -433,7 +436,7 @@
     }
   }
 
-  // (shrunk in the browser first by js/image-resize.js, so large phone photos work)
+  // (shrunk in the browser first by js/common/image-resize.js, so large phone photos work)
   async function upload(inp) {
     const key = inp.dataset.upload;
     const file = inp.files[0];

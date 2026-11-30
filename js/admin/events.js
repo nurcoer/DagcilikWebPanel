@@ -35,7 +35,7 @@
     if (!r.ok) throw new Error(body.error || "İşlem başarısız");
     return body;
   }
-  // Shared with js/admin-content.js
+  // Shared with js/admin/content.js
   window.Admin = {
     call, status,
     getEvents: () => data,
@@ -203,7 +203,7 @@
       const e = data[i];
       const totalP = (e.participants || 0) + (e.registered || 0);
       const isOpen = !e.form || e.form.open !== false;
-      // Registration state (same order as the public cards in js/events.js)
+      // Registration state (same order as the public cards in js/pages/events.js)
       const state = e.date < today ? ["Süresi doldu", "st-expired"]
         : e.deadline < today ? ["Kayıt süresi doldu", "st-closed"]
         : !isOpen ? ["Katılıma kapalı", "st-closed"]
@@ -252,7 +252,7 @@
     document.dispatchEvent(new CustomEvent("admincount", { detail: { section: "events", count: data.length } }));
   }
 
-  // Sidebar navigation (js/admin-content.js): leaving the section closes the editor
+  // Sidebar navigation (js/admin/content.js): leaving the section closes the editor
   document.addEventListener("adminsection", () => {
     editView.hidden = true;
     listView.hidden = false;
@@ -272,7 +272,7 @@
     }
     if (b.dataset.act === "equipment") { // who got which item on this activity (Ekipman)
       window.Admin.equipmentOpen = data[i].id;
-      location.hash = "#equipment";
+      location.hash = "#equipmentLoans";
     }
     if (b.dataset.act === "copy") openEditor(i, true);
     if (b.dataset.act === "toggle") {
@@ -460,7 +460,7 @@
   document.querySelectorAll("[data-cancel]").forEach((b) => b.addEventListener("click", closeEditor));
 
   // Photo upload
-  // (shrunk in the browser first by js/image-resize.js, so large phone photos work)
+  // (shrunk in the browser first by js/common/image-resize.js, so large phone photos work)
   $("photo-file").addEventListener("change", async () => {
     const file = $("photo-file").files[0];
     if (!file) return;

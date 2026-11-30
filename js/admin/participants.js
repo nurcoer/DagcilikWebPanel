@@ -46,7 +46,7 @@
       renderRegs();
       // one row per non-form participant; names saved earlier beyond a lowered count stay visible
       const saved = m.slots || [];
-      const lastFilled = saved.reduce((n, s, i) => (s.name || s.phone ? i + 1 : n), 0);
+      const lastFilled = saved.reduce((n, s, i) => (s.name || s.phone || s.phoneRemoved ? i + 1 : n), 0);
       const n = Math.max(ev.participants || 0, lastFilled);
       for (let i = 0; i < n; i++) addSlot(saved[i] || {});
       if (lastFilled > (ev.participants || 0)) {
@@ -91,7 +91,7 @@
       const td = tr.children;
       td[0].textContent = i + 1;
       td[1].querySelector("strong").textContent = r.name;
-      td[1].querySelector("small").textContent = r.email;
+      td[1].querySelector("small").textContent = r.email || (r.piiRemovedAt ? "e-posta silindi" : "");
       td[2].textContent = r.phone || (r.piiRemovedAt ? "silindi" : "—");
       td[3].textContent = r.stop || "—";
       td[4].textContent = r.tc ? maskTc(r.tc) : r.piiRemovedAt ? "silindi" : "—";
@@ -135,6 +135,9 @@
     fillPick(sel);
     name.value = s.name || "";
     phone.value = s.phone || "";
+    // phone deleted after the activity: the server keeps its hash for this row ("hashOf", not shown)
+    row.dataset.hashOf = Number.isInteger(s.hashOf) ? s.hashOf : "";
+    if (s.phoneRemoved) phone.placeholder = "silindi";
     row.dataset.ref = s.ref || "";
     if (s.ref && [...sel.options].some((o) => o.value === s.ref)) sel.value = s.ref;
     sel.addEventListener("change", () => {
@@ -145,14 +148,15 @@
       if (others.some((r) => r.dataset.ref === sel.value)) status($("p-status"), `${p.name} başka bir satırda da seçili.`, "error");
       name.value = p.name;
       phone.value = p.phone || "";
+      row.dataset.hashOf = "";
       row.dataset.ref = sel.value;
       if (!p.phone) phone.focus();
       changed();
     });
     // typing by hand: the row is no longer linked to a list entry
-    name.addEventListener("input", () => { sel.value = ""; row.dataset.ref = ""; changed(); });
+    name.addEventListener("input", () => { sel.value = ""; row.dataset.ref = ""; row.dataset.hashOf = ""; changed(); });
     phone.addEventListener("input", changed);
-    row.querySelector(".p-clear").addEventListener("click", () => { sel.value = ""; name.value = ""; phone.value = ""; row.dataset.ref = ""; changed(); });
+    row.querySelector(".p-clear").addEventListener("click", () => { sel.value = ""; name.value = ""; phone.value = ""; row.dataset.ref = ""; row.dataset.hashOf = ""; changed(); });
     row.querySelector(".p-remove").addEventListener("click", () => {
       if ((name.value.trim() || phone.value.trim()) && !confirm(`${name.value.trim() || "Bu satır"} silinsin mi? Form dışı katılımcı sayısı bir azalır.`)) return;
       row.remove();
@@ -173,7 +177,8 @@
     const slots = [...$("p-slots").children].map((r) => ({
       name: r.querySelector('[data-f="name"]').value.trim(),
       phone: r.querySelector('[data-f="phone"]').value.trim(),
-      ref: r.dataset.ref || undefined
+      ref: r.dataset.ref || undefined,
+      hashOf: r.dataset.hashOf === "" || r.dataset.hashOf == null ? undefined : Number(r.dataset.hashOf)
     }));
     return call("/api/manual", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event: ev.id, slots, force }) });
   }
@@ -191,6 +196,12 @@
       setEvents(res.events); // updates the activity list (participant counts)
       ev = res.events.find((x) => x.id === ev.id) || ev;
       dirty = false;
+      // the rows' positions in the saved list (keeps the hash of a deleted phone on the next save)
+      [...$("p-slots").children].forEach((r, i) => {
+        const s = res.slots[i];
+        r.dataset.hashOf = s && Number.isInteger(s.hashOf) ? s.hashOf : "";
+        if (s && s.phoneRemoved) { r.querySelector('[data-f="phone"]').value = ""; r.querySelector('[data-f="phone"]').placeholder = "silindi"; }
+      });
       summary();
       status($("p-save-status"), `Kaydedildi. Form dışı katılımcı sayısı: ${res.slots.length}.`, "success");
     } catch (err) {

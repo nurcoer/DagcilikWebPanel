@@ -1,0 +1,93 @@
+<!-- Gallery: QR upload links and photos per activity (js/admin/gallery.js) -->
+<div id="gallery-area" hidden>
+  <section id="g-list-view">
+    <div class="admin-head">
+      <div>
+        <h1>Galeri</h1>
+        <p class="hint">Her faaliyet için katılımcıların fotoğraf yükleyebileceği bir QR kod oluşturun. Katılımcı fotoğrafları siz onaylayınca galeride yayınlanır.</p>
+      </div>
+    </div>
+    <p class="form-status" id="g-list-status" role="status" aria-live="polite"></p>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Fotoğraf</th><th>Tarih</th><th>Faaliyet</th><th>Galeri</th><th>Onay bekleyen</th><th>QR yükleme</th><th><span class="visually-hidden">İşlemler</span></th></tr></thead>
+        <tbody id="g-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="g-detail-view" hidden>
+    <div class="admin-head">
+      <div>
+        <h1 id="g-title"></h1>
+        <p class="hint" id="g-sub"></p>
+      </div>
+      <button type="button" class="admin-back" id="g-back">← Faaliyet listesi</button>
+    </div>
+    <div class="g-layout">
+      <section class="g-card" id="g-qr-card">
+        <h2>Katılımcı QR kodu</h2>
+        <p class="hint">Faaliyet bitince bu QR kodu veya bağlantıyı katılımcılarla paylaşın (örneğin WhatsApp grubunda). QR'ı okutan herkes fotoğraflarını bu faaliyetin galerisine yükleyebilir.</p>
+        <div id="g-qr-empty">
+          <button type="button" class="btn" id="g-create">QR kod oluştur</button>
+        </div>
+        <div id="g-qr-ready" hidden>
+          <div class="qr-box">
+            <canvas id="g-qr" width="10" height="10"></canvas>
+            <p class="form-status error" id="g-qr-missing" hidden>QR kod çizilemedi: QR kütüphanesi (js/vendor/qrcode.js) yüklü değil. Bağlantıyı yine de kopyalayıp paylaşabilirsiniz.</p>
+          </div>
+          <p class="g-state-line">Yükleme: <span class="st" id="g-state"></span></p>
+          <label class="g-link-label"><span>Yükleme bağlantısı</span><input type="text" id="g-link" readonly></label>
+          <p class="form-status error" id="g-local-warn" hidden></p>
+          <div class="g-actions">
+            <button type="button" class="admin-secondary" id="g-copy">Bağlantıyı kopyala</button>
+            <button type="button" class="admin-secondary" id="g-png">QR'ı indir (PNG)</button>
+            <a class="admin-secondary" id="g-wa" target="_blank" rel="noopener">WhatsApp'ta paylaş</a>
+            <button type="button" class="admin-secondary" id="g-share" hidden>Paylaş…</button>
+            <button type="button" class="admin-secondary" id="g-toggle"></button>
+            <button type="button" class="admin-secondary danger" id="g-regen">Yeni QR oluştur</button>
+          </div>
+          <p class="form-status" id="g-qr-status" role="status"></p>
+        </div>
+      </section>
+
+      <div class="g-right">
+      <section class="g-card g-pending" id="g-pending-card" hidden>
+        <div class="g-photos-head">
+          <h2>Onay bekleyenler <span class="side-count g-count g-alert" id="g-pcount"></span></h2>
+          <button type="button" class="btn g-upload-btn" id="g-approve-all">Tümünü onayla</button>
+        </div>
+        <p class="hint">Katılımcıların yüklediği fotoğraflar siz onaylayana kadar galeride görünmez. Büyük hâli için fotoğrafa tıklayın.</p>
+        <p class="u-warn" id="g-pending-expiry" hidden></p>
+        <div class="g-toolbar">
+          <label class="check"><input type="checkbox" id="g-pall"> Tümünü seç</label>
+          <span class="g-bulk">
+            <button type="button" class="admin-secondary" id="g-approve-sel" disabled>Seçilenleri onayla</button>
+            <button type="button" class="admin-secondary danger" id="g-reject-sel" disabled>Seçilenleri reddet</button>
+          </span>
+        </div>
+        <p class="form-status" id="g-p-status" role="status" aria-live="polite"></p>
+        <ul class="g-photo-grid" id="g-pending"></ul>
+      </section>
+
+      <section class="g-card">
+        <div class="g-photos-head">
+          <h2>Yayındaki fotoğraflar <span class="side-count g-count" id="g-count"></span></h2>
+          <label class="btn g-upload-btn">+ Fotoğraf ekle<input type="file" id="g-files" accept="image/*" multiple class="visually-hidden"></label>
+        </div>
+        <div class="upload-progress" id="g-progress" hidden>
+          <div class="bar"><span id="g-bar"></span></div>
+          <p id="g-progress-text"></p>
+        </div>
+        <div class="g-toolbar" id="g-toolbar" hidden>
+          <label class="check"><input type="checkbox" id="g-all"> Tümünü seç</label>
+          <button type="button" class="admin-secondary danger" id="g-del-sel" disabled>Seçilenleri sil</button>
+        </div>
+        <p class="form-status" id="g-ph-status" role="status" aria-live="polite"></p>
+        <ul class="g-photo-grid" id="g-photos"></ul>
+        <p class="admin-empty" id="g-empty" hidden>Bu faaliyetin galerisinde henüz yayınlanmış fotoğraf yok.</p>
+      </section>
+      </div>
+    </div>
+  </section>
+</div>

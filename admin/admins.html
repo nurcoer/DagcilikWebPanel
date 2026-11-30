@@ -1,0 +1,35 @@
+<!-- Admin accounts (js/admin/users.js) -->
+<div id="admins-area" hidden>
+  <div class="admin-head">
+    <div>
+      <h1>Yöneticiler</h1>
+      <p class="hint">Panele giriş yapabilen hesaplar. Yeni yönetici buradan eklenir; Yönetim/Denetim Kurulu ve Teknik Birim üyelerine ise kendi kayıtlarındaki "Panel erişimi" bölümünden şifre verilir (e-postalarıyla giriş yaparlar). Kendi şifrenizi değiştirebilir, başka bir yöneticinin şifresini sıfırlayabilir veya hesabını silebilirsiniz.</p>
+    </div>
+    <button type="button" class="btn" id="u-add">+ Yönetici ekle</button>
+  </div>
+  <p class="u-warn" id="u-warn" hidden></p>
+  <p class="form-status" id="u-status" role="status" aria-live="polite"></p>
+  <div class="admin-table-wrap">
+    <table class="admin-table">
+      <thead><tr><th>Kullanıcı adı</th><th>E-posta (giriş kodu)</th><th>Eklenme</th><th>Ekleyen</th><th class="t-actions">İşlemler</th></tr></thead>
+      <tbody id="u-rows"></tbody>
+    </table>
+  </div>
+
+  <dialog class="admin-dialog" id="u-dialog" aria-labelledby="u-title">
+    <form id="u-form" class="admin-form" novalidate>
+      <h2 id="u-title">Yönetici ekle</h2>
+      <p class="hint" id="u-hint"></p>
+      <label id="u-user-row"><span>Kullanıcı adı *</span><input type="text" name="user" maxlength="32" autocomplete="off" pattern="[A-Za-z0-9._\-]{3,32}"></label>
+      <label id="u-email-row"><span>E-posta *</span><input type="email" name="email" maxlength="120" autocomplete="off"></label>
+      <label id="u-current-row"><span>Mevcut şifreniz *</span><input type="password" name="current" autocomplete="current-password"></label>
+      <label id="u-pass-row"><span id="u-pass-label">Şifre *</span><input type="password" name="password" minlength="8" maxlength="200" autocomplete="new-password"></label>
+      <label id="u-pass2-row"><span>Şifre (tekrar) *</span><input type="password" name="password2" minlength="8" maxlength="200" autocomplete="new-password"></label>
+      <div class="form-actions">
+        <button type="submit" class="btn">Kaydet</button>
+        <button type="button" class="admin-secondary" id="u-cancel">Vazgeç</button>
+        <p class="form-status" id="u-form-status" role="alert"></p>
+      </div>
+    </form>
+  </dialog>
+</div>

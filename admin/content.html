@@ -1,0 +1,35 @@
+<!-- Other sections (js/admin/content.js) -->
+<div id="content-area" hidden>
+  <section id="c-list-view">
+    <div class="admin-head">
+      <div>
+        <h1 id="c-title"></h1>
+        <p class="hint" id="c-hint"></p>
+      </div>
+      <button type="button" class="btn" id="c-new">+ Yeni kayıt</button>
+    </div>
+    <p class="form-status" id="c-list-status" role="status" aria-live="polite"></p>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead id="c-head"></thead>
+        <tbody id="c-rows"></tbody>
+      </table>
+    </div>
+    <p class="admin-empty" id="c-empty" hidden>Bu bölümde henüz kayıt yok. “+ Yeni kayıt” ile ekleyin.</p>
+  </section>
+
+  <section id="c-edit-view" hidden>
+    <div class="admin-head">
+      <h1 id="c-edit-title"></h1>
+      <button type="button" class="admin-back" data-c-cancel>← Listeye dön</button>
+    </div>
+    <form id="c-form" class="admin-form" novalidate>
+      <div id="c-fields"></div>
+      <div class="form-actions">
+        <button type="submit" class="btn">Kaydet</button>
+        <button type="button" class="admin-secondary" data-c-cancel>Vazgeç</button>
+        <p class="form-status" id="c-form-status" role="alert"></p>
+      </div>
+    </form>
+  </section>
+</div>

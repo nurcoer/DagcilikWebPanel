@@ -1,0 +1,246 @@
+<!-- Faaliyetler (js/admin/events.js) -->
+<div id="events-area">
+  <section id="list-view">
+    <div class="admin-head">
+      <h1>Faaliyetler</h1>
+      <div class="r-head-actions">
+        <label class="list-sort"><span>Göster</span>
+          <select id="event-filter">
+            <option value="">Tümü</option>
+            <option value="published">Yayında</option>
+            <option value="hidden">Yayında değil</option>
+          </select>
+        </label>
+        <label class="list-sort"><span>Sıralama</span>
+          <select id="event-sort">
+            <option value="deadline">Son kayıt tarihi (yaklaşan önce)</option>
+            <option value="date">Faaliyet tarihi (yeni önce)</option>
+          </select>
+        </label>
+        <button type="button" class="btn" id="new-event">+ Yeni faaliyet</button>
+      </div>
+    </div>
+    <p class="form-status" id="list-status" role="status" aria-live="polite"></p>
+    <p class="hint ev-pub-hint">Yeni faaliyetler <strong>yayında değil</strong> olarak oluşturulur ve sitede görünmez. Hazır olunca <strong>“Yayınla”</strong> (göz simgesi) ile yayına alın.</p>
+
+    <!-- Published activities older than one year: offered to take off the site -->
+    <details class="old-events" id="old-events" hidden>
+      <summary><span id="old-events-title"></span></summary>
+      <p class="hint">Bu faaliyetlerin tarihinin üzerinden 1 yıldan fazla geçti. İstediklerinizi yayından kaldırarak pasif yapabilirsiniz: sitede görünmezler ama panelde, katılımcı listeleri ve galeri fotoğraflarıyla birlikte saklanmaya devam ederler. İstediğiniz zaman yeniden yayınlayabilirsiniz.</p>
+      <div class="g-toolbar">
+        <label class="check"><input type="checkbox" id="old-all"> Tümünü seç</label>
+        <button type="button" class="admin-secondary danger" id="old-unpublish" disabled>Seçilenleri yayından kaldır</button>
+      </div>
+      <ul class="old-list" id="old-list"></ul>
+    </details>
+
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead>
+          <tr><th>Fotoğraf</th><th>Tarih</th><th>Faaliyet</th><th>Kategori</th><th>Katılım</th><th>Katılımcı</th><th>Durum</th><th><span class="visually-hidden">İşlemler</span></th></tr>
+        </thead>
+        <tbody id="event-rows"></tbody>
+      </table>
+    </div>
+    <p class="admin-empty" id="list-empty" hidden>Henüz faaliyet yok. “+ Yeni faaliyet” ile ekleyin.</p>
+  </section>
+
+  <!-- Editor -->
+  <!-- Participants of one activity (js/admin/participants.js) -->
+  <section id="participants-view" hidden>
+    <div class="admin-head">
+      <div>
+        <p class="p-kicker">Faaliyet katılımcıları</p>
+        <h1 id="p-title"></h1>
+        <p class="hint" id="p-sub"></p>
+      </div>
+      <div class="r-head-actions">
+        <button type="button" class="admin-secondary" id="p-export">Excel'e aktar (CSV)</button>
+        <button type="button" class="admin-back" id="p-back">← Faaliyet listesi</button>
+      </div>
+    </div>
+    <div class="r-summary p-summary" id="p-summary"></div>
+    <p class="form-status" id="p-status" role="status" aria-live="polite"></p>
+
+    <section class="g-card p-card">
+      <div class="g-photos-head">
+        <h2>Form ile kaydolanlar <span class="side-count g-count" id="p-reg-count"></span></h2>
+        <button type="button" class="admin-secondary" id="p-manage">Kayıtları yönet / kişi ekle →</button>
+      </div>
+      <div class="admin-table-wrap p-table-wrap">
+        <table class="admin-table r-table">
+          <thead><tr><th>#</th><th>Ad Soyad</th><th>Telefon</th><th>Durak</th><th>T.C.</th><th>Lisans no</th><th>Kayıt</th></tr></thead>
+          <tbody id="p-regs"></tbody>
+        </table>
+      </div>
+      <p class="admin-empty" id="p-regs-empty" hidden>Bu faaliyete formdan kayıt yok.</p>
+    </section>
+
+    <section class="g-card p-card">
+      <div class="g-photos-head">
+        <h2>Form dışı katılımcılar <span class="side-count g-count" id="p-slot-count"></span></h2>
+      </div>
+      <p class="hint">Telefonla veya yüz yüze katılanlar. Satır sayısı faaliyetteki "Form dışı katılımcı" sayısıdır. Her satırı Yönetim/Denetim/Teknik listesinden seçebilir, elle yazabilir ya da boş bırakabilirsiniz; istediğiniz zaman değiştirip kaydedin. Satır eklemek veya silmek form dışı sayısını da değiştirir.</p>
+      <div class="p-slots" id="p-slots"></div>
+      <div class="form-actions p-actions">
+        <button type="button" class="admin-secondary" id="p-add-slot">+ Satır ekle</button>
+        <button type="button" class="btn" id="p-save">Kaydet</button>
+        <p class="form-status" id="p-save-status" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+  </section>
+
+  <template id="slot-tpl">
+    <div class="p-slot">
+      <span class="p-no"></span>
+      <label class="p-pick"><span class="visually-hidden">Listeden seç</span><select data-f="pick"></select></label>
+      <label><span class="visually-hidden">Ad Soyad</span><input type="text" data-f="name" maxlength="80" placeholder="Ad Soyad (boş bırakılabilir)"></label>
+      <label><span class="visually-hidden">Telefon</span><input type="tel" data-f="phone" maxlength="25" placeholder="Telefon"></label>
+      <button type="button" class="p-clear" title="Satırı boşalt" aria-label="Satırı boşalt">Temizle</button>
+      <button type="button" class="contact-remove p-remove" title="Satırı sil (form dışı sayısı bir azalır)" aria-label="Satırı sil">×</button>
+    </div>
+  </template>
+
+  <section id="edit-view" hidden>
+    <div class="admin-head">
+      <h1 id="edit-title">Yeni faaliyet</h1>
+      <button type="button" class="admin-back" data-cancel>← Listeye dön</button>
+    </div>
+
+    <form id="event-form" class="admin-form" novalidate>
+      <label class="check pub-check"><input type="checkbox" name="published"> <span><strong>Sitede yayınla</strong> — işaretli değilse faaliyet sitede görünmez (kart, kayıt formu ve galeri albümü dahil). Taslak olarak kaydedip sonra yayınlayabilirsiniz.</span></label>
+      <fieldset>
+        <legend>Genel bilgiler</legend>
+        <div class="form-grid">
+          <label><span>Kategori *</span>
+            <select name="category" required>
+              <optgroup label="Faaliyet">
+                <option value="mountaineering">Dağcılık</option>
+                <option value="rock">Kaya Tırmanış</option>
+                <option value="hiking">Doğa Yürüyüşü (Hiking)</option>
+                <option value="outdoor">Doğa Sporları Faaliyeti</option>
+              </optgroup>
+              <optgroup label="Eğitim">
+                <option value="tr-mountaineering">Dağcılık Eğitimi</option>
+                <option value="tr-rock">Kaya Tırmanış Eğitimi</option>
+                <option value="tr-ice">Buz Tırmanış Eğitimi</option>
+                <option value="tr-trad">Geleneksel Tırmanış Eğitimi</option>
+              </optgroup>
+            </select>
+          </label>
+          <label><span>Zorluk *</span>
+            <select name="difficulty" required>
+              <option value="easy">Kolay</option>
+              <option value="moderate">Orta</option>
+              <option value="hard">Zor</option>
+            </select>
+          </label>
+          <label><span>Katılım *</span>
+            <select name="access" required>
+              <option value="public">Herkese açık</option>
+              <option value="members">Üyelere özel</option>
+            </select>
+          </label>
+          <label><span>Faaliyet tarihi *</span><input type="date" name="date" required></label>
+          <label><span>Son katılım tarihi *</span><input type="date" name="deadline" required></label>
+          <label><span>Form dışı katılımcı *</span><input type="number" name="participants" min="0" step="1" value="0" required><small class="field-hint" id="reg-count-hint">Telefonla vb. kaydolanlar. Formdan kaydolanlar otomatik eklenir.</small></label>
+          <label><span>Kontenjan</span><input type="number" name="capacity" min="1" step="1" placeholder="Sınırsız"></label>
+          <label><span>Son katılım notu (TR)</span><input type="text" name="deadlineNote_tr" maxlength="50" placeholder="örn. akşamı"></label>
+          <label><span>Son katılım notu (EN)</span><input type="text" name="deadlineNote_en" maxlength="50" placeholder="e.g. evening"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fotoğraf</legend>
+        <div class="photo-row">
+          <div class="photo-preview"><img id="photo-preview" alt="" hidden><span id="photo-empty">Fotoğraf yok</span></div>
+          <div class="photo-inputs">
+            <label><span>Bilgisayardan yükle (JPG, PNG, WEBP · en fazla 6 MB)</span>
+              <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/gif">
+            </label>
+            <label><span>veya dosya yolu *</span>
+              <input type="text" name="image" required placeholder="img/faaliyetler/ornek.jpg" maxlength="200">
+            </label>
+            <p class="form-status" id="photo-status" role="status"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Metinler</legend>
+        <p class="hint">İngilizce alanlar boş bırakılırsa İngilizce sayfada Türkçe metin gösterilir.</p>
+        <div class="lang-cols">
+          <div>
+            <h3>Türkçe</h3>
+            <label><span>Başlık *</span><input type="text" name="title_tr" maxlength="200" required></label>
+            <label><span>Kısa bilgi * <small>(kartta görünür)</small></span><textarea name="info_tr" rows="3" maxlength="600" required></textarea></label>
+            <label><span>Giriş cümlesi <small>(detayda kalın)</small></span><input type="text" name="lead_tr" maxlength="300"></label>
+            <label><span>Detay metni <small>(paragrafları boş satırla ayırın)</small></span><textarea name="details_tr" rows="12"></textarea></label>
+          </div>
+          <div>
+            <h3>English</h3>
+            <label><span>Title</span><input type="text" name="title_en" maxlength="200"></label>
+            <label><span>Short info</span><textarea name="info_en" rows="3" maxlength="600"></textarea></label>
+            <label><span>Lead sentence</span><input type="text" name="lead_en" maxlength="300"></label>
+            <label><span>Details</span><textarea name="details_en" rows="12"></textarea></label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Bilgi ve Rezervasyon</legend>
+        <p class="hint">İlk kişi kartta görünür; tüm kişiler detay penceresinde listelenir. Kişiyi Yönetim Kurulu, Denetim Kurulu veya Teknik Birim listesinden seçebilir ya da adını ve telefonunu elle yazabilirsiniz.</p>
+        <div id="contact-rows" class="contact-rows"></div>
+        <div class="contact-tools">
+          <label class="contact-pick"><span>Listeden seç</span>
+            <select id="pick-contact"></select>
+          </label>
+          <button type="button" class="admin-secondary" id="add-contact">+ Elle kişi ekle</button>
+        </div>
+        <p class="form-status" id="pick-status" role="status" aria-live="polite"></p>
+        <label class="check"><input type="checkbox" name="whatsapp"> WhatsApp bağlantılarını ve “WhatsApp üzerinden iletişime geçiniz.” notunu göster</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Katılım formu</legend>
+        <p class="hint">Sitedeki "Kayıt ol" formu (kayit.html). Her kayıt kalan yer sayısını azaltır. Faaliyet tarihi veya son katılım tarihi geçince, kontenjan dolunca ya da faaliyeti katılıma kapattığınızda kayıt alınmaz. Ad soyad, telefon, e-posta ve KVKK onayı her zaman istenir.</p>
+        <label class="check"><input type="checkbox" name="form_open" checked> Katılıma açık <small class="field-hint">(işaret kaldırılırsa sitede “Katılıma kapalı” görünür)</small></label>
+        <div class="form-grid">
+          <label><span>T.C. kimlik no</span>
+            <select name="form_tc"><option value="off">Sorma</option><option value="optional">İsteğe bağlı</option><option value="required">Zorunlu</option></select>
+          </label>
+          <label><span>Lisans no</span>
+            <select name="form_license"><option value="off">Sorma</option><option value="optional">İsteğe bağlı</option><option value="required">Zorunlu</option></select>
+          </label>
+        </div>
+        <h3 class="sub-legend">Duraklar</h3>
+        <p class="hint">Katılımcılar formda bunlardan birini seçer. Durak eklemezseniz durak sorulmaz.</p>
+        <div id="stop-rows" class="contact-rows"></div>
+        <button type="button" class="admin-secondary" id="add-stop">+ Durak ekle</button>
+      </fieldset>
+
+      <div class="form-actions">
+        <button type="submit" class="btn">Kaydet</button>
+        <button type="button" class="admin-secondary" data-cancel>Vazgeç</button>
+        <p class="form-status" id="form-status" role="alert"></p>
+      </div>
+    </form>
+  </section>
+</div>
+
+<!-- Rows of the activity editor (js/admin/events.js) -->
+<template id="stop-tpl">
+  <div class="contact-row stop-row">
+    <label><span>Durak adı *</span><input type="text" data-f="name" maxlength="100" placeholder="örn. Manisa Otogar" required></label>
+    <label><span>Kalkış saati</span><input type="time" data-f="time"></label>
+    <button type="button" class="contact-remove" aria-label="Durağı kaldır" title="Durağı kaldır">×</button>
+  </div>
+</template>
+
+<template id="contact-tpl">
+  <div class="contact-row">
+    <label><span>Ad Soyad *</span><input type="text" data-f="name" maxlength="80" required></label>
+    <label><span>Telefon *</span><input type="tel" data-f="phone" maxlength="25" placeholder="0(532) 000 00 00" required></label>
+    <button type="button" class="contact-remove" aria-label="Kişiyi kaldır" title="Kişiyi kaldır">×</button>
+  </div>
+</template>

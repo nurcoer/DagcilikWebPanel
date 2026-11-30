@@ -1,0 +1,43 @@
+<!-- Files: uploads with preview (js/admin/files.js) -->
+<div id="files-area" hidden>
+  <div class="admin-head">
+    <div>
+      <h1>Dosyalar</h1>
+      <p class="hint">Kulübün belgeleri (tüzük, raporlar, formlar, fotoğraflar…). Dosyalar yalnızca yöneticilere görünür; sitede kullanmak istediğiniz dosyayı "Herkese açık" yapıp bağlantısını kopyalayın.</p>
+    </div>
+  </div>
+  <label class="f-drop" id="f-drop">
+    <input type="file" id="f-input" multiple class="visually-hidden">
+    <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+    <strong>Dosya seçin veya buraya sürükleyin</strong>
+    <small>PDF, resim (JPG, PNG, WEBP, GIF), Word, Excel, PowerPoint, OpenOffice, TXT, CSV, ZIP · dosya başına en fazla 20 MB</small>
+  </label>
+  <div class="upload-progress" id="f-progress" hidden>
+    <div class="bar"><span id="f-bar"></span></div>
+    <p id="f-progress-text"></p>
+  </div>
+  <div class="r-filters f-filters">
+    <label><span>Ara</span><input type="search" id="f-search" placeholder="Dosya adı veya not"></label>
+    <label><span>Tür</span>
+      <select id="f-type"><option value="">Tümü</option><option value="pdf">PDF</option><option value="image">Resim</option><option value="office">Belge / tablo / sunum</option><option value="other">Diğer</option></select>
+    </label>
+    <label><span>Sıralama</span>
+      <select id="f-sort"><option value="new">En yeni</option><option value="name">Ada göre</option><option value="size">Boyuta göre</option></select>
+    </label>
+  </div>
+  <p class="form-status" id="f-status" role="status" aria-live="polite"></p>
+  <ul class="f-grid" id="f-grid"></ul>
+  <p class="admin-empty" id="f-empty" hidden>Henüz dosya yok. Yukarıdaki alandan yükleyin.</p>
+
+  <dialog class="f-viewer" id="f-viewer" aria-labelledby="f-viewer-title">
+    <div class="f-viewer-head">
+      <h2 id="f-viewer-title"></h2>
+      <div class="f-viewer-actions">
+        <a class="admin-secondary" id="f-viewer-open" target="_blank" rel="noopener">Yeni sekmede aç</a>
+        <a class="admin-secondary" id="f-viewer-dl">İndir</a>
+        <button type="button" class="admin-secondary" id="f-viewer-close">Kapat</button>
+      </div>
+    </div>
+    <div class="f-viewer-body" id="f-viewer-body"></div>
+  </dialog>
+</div>

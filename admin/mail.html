@@ -1,0 +1,54 @@
+<!-- E-mail service (SMTP) settings (js/admin/mail.js) -->
+<div id="mail-area" hidden>
+  <div class="admin-head">
+    <div>
+      <h1>E-posta Ayarları</h1>
+      <p class="hint">Sitenin e-posta gönderdiği hesap (SMTP). İletişim formu mesajları ve yönetici giriş kodları bu hesaptan gönderilir. Şifre sunucuda şifreli saklanır ve bu sayfada gösterilmez.</p>
+    </div>
+  </div>
+  <div class="m-mailbox" id="ms-state"></div>
+  <div class="m-mailbox" id="ms-verify"></div>
+  <p class="u-warn" id="ms-env" hidden></p>
+  <p class="form-status" id="ms-status" role="status" aria-live="polite"></p>
+
+  <form id="ms-form" class="admin-form" novalidate>
+    <fieldset>
+      <legend>Posta sunucusu</legend>
+      <p class="hint">Gmail için: sunucu <code>smtp.gmail.com</code>, port <code>465</code>, kullanıcı adı Gmail adresiniz, şifre olarak Google hesabında oluşturduğunuz <strong>uygulama şifresi</strong> (normal Gmail şifresi çalışmaz).</p>
+      <div class="form-grid">
+        <label><span>SMTP sunucusu *</span><input type="text" name="host" maxlength="253" placeholder="smtp.gmail.com" autocomplete="off" required></label>
+        <label><span>Port *</span><input type="number" name="port" min="1" max="65535" placeholder="465" required></label>
+        <label><span>Bağlantı güvenliği</span>
+          <select name="secure">
+            <option value="">Otomatik (465 → TLS, diğerleri → STARTTLS)</option>
+            <option value="tls">TLS / SSL (genelde 465)</option>
+            <option value="starttls">STARTTLS (genelde 587)</option>
+          </select>
+        </label>
+        <label><span>Kullanıcı adı *</span><input type="text" name="user" maxlength="200" placeholder="kulup@gmail.com" autocomplete="off" required></label>
+        <label><span id="ms-pass-label">Şifre *</span><input type="password" name="pass" maxlength="500" autocomplete="new-password"></label>
+        <label><span>Gönderen adresi</span><input type="email" name="from" maxlength="120" placeholder="Boşsa kullanıcı adı kullanılır"></label>
+        <label><span>Gönderen adı</span><input type="text" name="fromName" maxlength="80" placeholder="Manisa Dağcılık"></label>
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button type="submit" class="btn">Kaydet</button>
+      <button type="button" class="admin-secondary danger" id="ms-delete" hidden>Ayarları sil</button>
+      <p class="form-status" id="ms-form-status" role="alert"></p>
+    </div>
+  </form>
+
+  <form id="ms-test-form" class="admin-form ms-test" novalidate>
+    <fieldset>
+      <legend>Deneme e-postası</legend>
+      <p class="hint">Ayarların çalıştığını görmek için bir deneme e-postası gönderin. Alıcı boşsa kendi hesabınızın e-posta adresine gönderilir.</p>
+      <div class="form-grid">
+        <label><span>Alıcı</span><input type="email" name="to" maxlength="120" placeholder="ornek@eposta.com"></label>
+      </div>
+    </fieldset>
+    <div class="form-actions">
+      <button type="submit" class="admin-secondary" id="ms-test-btn">Deneme e-postası gönder</button>
+      <p class="form-status" id="ms-test-status" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+</div>

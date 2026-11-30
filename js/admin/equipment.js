@@ -10,6 +10,9 @@
   let loaded = false;
   let itemsDirty = false, loansDirty = false;
   let current = ""; // activity shown in "Faaliyette verilen ekipman"
+  let allMode = false; // "Tüm faaliyetler" chosen: read-only list of every activity's rows
+  const ALL = "*";
+  const shown = () => (allMode ? ALL : current);
   const fmtDate = (s) => { const [y, m, d] = s.split("-"); return `${d}.${m}.${y}`; };
   const json = (body) => ({ method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const evTitle = (id) => {
@@ -36,24 +39,33 @@
   }
   window.addEventListener("beforeunload", (e) => { if ((itemsDirty || loansDirty) && !$("equipment-area").hidden) { e.preventDefault(); e.returnValue = ""; } });
 
+  // two menu pages share this data: "Ekipman Listesi" (equipment) and "Ekipman Dağılımı" (equipmentLoans)
+  const PAGES = ["equipment", "equipmentLoans"];
+  let inside = false;
   document.addEventListener("adminsection", async (ev) => {
-    // leaving the section drops unsaved edits (like the participants view); reload asks first
-    if (ev.detail.section !== "equipment") { itemsDirty = false; loansDirty = false; return; }
+    // leaving both pages drops unsaved edits (like the participants view); reload asks first
+    if (!PAGES.includes(ev.detail.section)) { itemsDirty = false; loansDirty = false; inside = false; return; }
     const want = window.Admin.equipmentOpen || "";
     window.Admin.equipmentOpen = "";
+    // moving between the two pages keeps what is on screen (also unsaved edits)
+    if (inside && loaded) {
+      if (want && want !== current && (!loansDirty || confirm("Açık faaliyette kaydedilmemiş değişiklikler var. Başka faaliyete geçilsin mi?"))) { fillEvents(want); openEvent(want); }
+      return;
+    }
+    inside = true;
     status($("eq-status"), loaded ? "" : "Yükleniyor…");
     try {
       await load();
       status($("eq-status"), "");
       renderItems();
-      fillEvents(want || current);
+      fillEvents(want || shown());
       openEvent($("eq-event").value);
       renderOut();
     } catch (err) {
       status($("eq-status"), err.message === "Bulunamadı" ? "Sunucu bu işlemi tanımıyor: sunucuyu yeniden başlatın (pencerede Ctrl+C, sonra baslat.cmd)." : err.message, "error");
     }
   });
-  document.addEventListener("adminevents", () => { if (!$("equipment-area").hidden) fillEvents(current); });
+  document.addEventListener("adminevents", () => { if (!$("equipment-area").hidden) { fillEvents(shown()); if (allMode) renderAll(); } });
 
   // ---------- Equipment list ----------
   const number = (box) => [...box.children].forEach((r, i) => { r.querySelector(".p-no").textContent = i + 1; });
@@ -128,6 +140,8 @@
       const keepLoans = loansDirty ? readLoans() : null;
       renderItems();
       if (keepLoans) { renderLoans(keepLoans); loansDirty = true; }
+      if (allMode) renderAll();
+      renderOut();
       status($("eq-items-status"), "Kaydedildi.", "success");
     } catch (err) {
       status($("eq-items-status"), err.message, "error");
@@ -141,6 +155,11 @@
     const sel = $("eq-event");
     const list = getEvents().slice().sort((a, b) => b.date.localeCompare(a.date));
     sel.innerHTML = '<option value="">Faaliyet seçin…</option>';
+    const all = document.createElement("option");
+    all.value = ALL;
+    const total = Object.values(loans).reduce((n, l) => n + l.length, 0);
+    all.textContent = `Tüm faaliyetler${total ? ` (${total} satır)` : ""}`;
+    sel.appendChild(all);
     list.forEach((e) => {
       const o = document.createElement("option");
       o.value = e.id;
@@ -158,11 +177,14 @@
     if ([...sel.options].some((o) => o.value === want)) sel.value = want;
   }
   $("eq-event").addEventListener("change", () => {
-    if (loansDirty && !confirm("Bu faaliyette kaydedilmemiş değişiklikler var. Başka faaliyete geçilsin mi?")) { $("eq-event").value = current; return; }
+    if (loansDirty && !confirm("Bu faaliyette kaydedilmemiş değişiklikler var. Başka faaliyete geçilsin mi?")) { $("eq-event").value = shown(); return; }
     openEvent($("eq-event").value);
   });
 
   async function openEvent(id) {
+    allMode = id === ALL;
+    $("eq-all-box").hidden = !allMode;
+    if (allMode) { id = ""; renderAll(); }
     current = id;
     loansDirty = false;
     status($("eq-loans-status"), "");
@@ -243,7 +265,7 @@
     updateCounts();
   }
   $("eq-add-loan").addEventListener("click", () => {
-    if (!items.length) { status($("eq-loans-status"), "Önce yukarıdaki ekipman listesine ekipman ekleyip kaydedin.", "error"); return; }
+    if (!items.length) { status($("eq-loans-status"), "Önce Ekipmanlar → Ekipman Listesi sayfasında ekipman ekleyip kaydedin.", "error"); return; }
     addLoan().querySelector('[data-f="person"]').focus();
     loanChanged();
   });
@@ -265,7 +287,7 @@
       loans = d.loans;
       loansDirty = false;
       renderLoans(loans[current] || []);
-      fillEvents(current);
+      fillEvents(shown());
       renderOut();
       status($("eq-loans-status"), "Kaydedildi.", "success");
     } catch (err) {
@@ -275,31 +297,51 @@
     }
   });
 
-  // ---------- Not returned, all activities ----------
+  // ---------- Rows of every activity (all / not returned) ----------
+  const evDate = (id) => (getEvents().find((e) => e.id === id) || {}).date || "";
+  function allRows(keep) {
+    const rows = [];
+    Object.entries(loans).forEach(([ev, list]) => list.forEach((r) => { if (keep(r)) rows.push({ ev, ...r }); }));
+    return rows.sort((a, b) => evDate(b.ev).localeCompare(evDate(a.ev)) || a.person.localeCompare(b.person, "tr"));
+  }
+  function jumpTo(ev) {
+    if (ev === current) return $("eq-loan-box").scrollIntoView({ behavior: "smooth" });
+    if (loansDirty && !confirm("Açık faaliyette kaydedilmemiş değişiklikler var. Başka faaliyete geçilsin mi?")) return;
+    fillEvents(ev);
+    openEvent(ev);
+    $("eq-loan-box").scrollIntoView({ behavior: "smooth" });
+  }
+  // cells: texts of the leading columns; the last column is the "Aç" button
+  function tableRow(cells, ev) {
+    const tr = document.createElement("tr");
+    cells.forEach((c, i) => {
+      const td = document.createElement("td");
+      if (i === 0) td.className = "t-title";
+      td.textContent = c;
+      tr.appendChild(td);
+    });
+    const td = document.createElement("td");
+    td.className = "t-actions";
+    td.innerHTML = '<button type="button" class="admin-secondary">Aç</button>';
+    td.firstElementChild.addEventListener("click", () => jumpTo(ev));
+    tr.appendChild(td);
+    return tr;
+  }
+
+  function renderAll() {
+    const tb = $("eq-all");
+    tb.innerHTML = "";
+    const rows = allRows(() => true);
+    rows.forEach((r) => tb.appendChild(tableRow([evTitle(r.ev), r.person, itemName(r.item), r.qty, r.returned ? "Edildi" : "Dışarıda", r.note || ""], r.ev)));
+    $("eq-all-empty").hidden = rows.length > 0;
+    tb.closest(".admin-table-wrap").hidden = rows.length === 0;
+  }
+
   function renderOut() {
     const tb = $("eq-out");
     tb.innerHTML = "";
-    const rows = [];
-    Object.entries(loans).forEach(([ev, list]) => list.forEach((r) => { if (!r.returned) rows.push({ ev, ...r }); }));
-    const date = (id) => (getEvents().find((e) => e.id === id) || {}).date || "";
-    rows.sort((a, b) => date(b.ev).localeCompare(date(a.ev)) || a.person.localeCompare(b.person, "tr"));
-    rows.forEach((r) => {
-      const tr = document.createElement("tr");
-      tr.innerHTML = '<td class="t-title"></td><td></td><td></td><td></td><td class="t-actions"><button type="button" class="admin-secondary">Aç</button></td>';
-      const td = tr.children;
-      td[0].textContent = evTitle(r.ev);
-      td[1].textContent = r.person;
-      td[2].textContent = itemName(r.item);
-      td[3].textContent = r.qty;
-      td[4].firstElementChild.addEventListener("click", () => {
-        if (r.ev === current) return $("eq-loan-box").scrollIntoView({ behavior: "smooth" });
-        if (loansDirty && !confirm("Açık faaliyette kaydedilmemiş değişiklikler var. Başka faaliyete geçilsin mi?")) return;
-        fillEvents(r.ev);
-        openEvent(r.ev);
-        $("eq-loan-box").scrollIntoView({ behavior: "smooth" });
-      });
-      tb.appendChild(tr);
-    });
+    const rows = allRows((r) => !r.returned);
+    rows.forEach((r) => tb.appendChild(tableRow([evTitle(r.ev), r.person, itemName(r.item), r.qty], r.ev)));
     $("eq-out-count").textContent = rows.reduce((n, r) => n + r.qty, 0) || "";
     $("eq-out-empty").hidden = rows.length > 0;
     tb.closest(".admin-table-wrap").hidden = rows.length === 0;

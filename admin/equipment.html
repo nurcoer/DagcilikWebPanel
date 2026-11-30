@@ -1,0 +1,92 @@
+<!-- Equipment inventory and who got what on each activity (js/admin/equipment.js) -->
+<div id="equipment-area" hidden>
+  <div class="admin-head" id="eq-list-head">
+    <div>
+      <h1>Ekipman Listesi</h1>
+      <p class="hint">Kulübün ekipmanları: yeni ekipman tanımlayın, adedini değiştirin ya da silin. Bu bilgiler yalnızca yönetim panelinde görünür, sitede yayınlanmaz.</p>
+    </div>
+  </div>
+  <div class="admin-head" id="eq-dist-head">
+    <div>
+      <h1>Ekipman Dağılımı</h1>
+      <p class="hint">Faaliyetlerde kime hangi ekipmanın verildiği ve iade durumu. Bu bilgiler yalnızca yönetim panelinde görünür, sitede yayınlanmaz.</p>
+    </div>
+  </div>
+  <p class="form-status" id="eq-status" role="status" aria-live="polite"></p>
+
+  <section class="g-card p-card" id="eq-list-page">
+    <div class="g-photos-head"><h2>Ekipman listesi <span class="side-count g-count" id="eq-item-count"></span></h2></div>
+    <p class="hint">Her ekipmanın toplam adedi. "Dışarıda" faaliyetlerde verilip henüz iade edilmemiş adettir.</p>
+    <div class="eq-head eq-item"><span></span><span>Ekipman</span><span>Toplam adet</span><span>Dışarıda</span><span>Mevcut</span><span>Not</span><span></span></div>
+    <div class="p-slots" id="eq-items"></div>
+    <div class="form-actions p-actions">
+      <button type="button" class="admin-secondary" id="eq-add-item">+ Ekipman ekle</button>
+      <button type="button" class="btn" id="eq-save-items">Listeyi kaydet</button>
+      <p class="form-status" id="eq-items-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <div id="eq-dist-page">
+  <section class="g-card p-card">
+    <div class="g-photos-head"><h2>Faaliyette verilen ekipman</h2></div>
+    <div class="r-filters eq-filters">
+      <label><span>Faaliyet</span><select id="eq-event"></select></label>
+    </div>
+    <div id="eq-loan-box" hidden>
+      <p class="hint">Kişiyi faaliyetin katılımcılarından seçin ya da elle yazın. İade edilen ekipmanı işaretleyin; iade edilmeyenler "Dışarıda" sayılır.</p>
+      <div class="eq-head eq-loan"><span></span><span>Kişi</span><span>Ekipman</span><span>Adet</span><span>İade</span><span>Not</span><span></span></div>
+      <div class="p-slots" id="eq-loans"></div>
+      <datalist id="eq-people"></datalist>
+      <div class="form-actions p-actions">
+        <button type="button" class="admin-secondary" id="eq-add-loan">+ Satır ekle</button>
+        <button type="button" class="btn" id="eq-save-loans">Kaydet</button>
+        <p class="form-status" id="eq-loans-status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+    <div id="eq-all-box" hidden>
+      <p class="hint">Tüm faaliyetlerde kime hangi ekipmanın verildiği. Düzenlemek için satırdaki "Aç" düğmesiyle faaliyete geçin.</p>
+      <div class="admin-table-wrap p-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Faaliyet</th><th>Kişi</th><th>Ekipman</th><th>Adet</th><th>İade</th><th>Not</th><th class="t-actions">İşlem</th></tr></thead>
+          <tbody id="eq-all"></tbody>
+        </table>
+      </div>
+      <p class="admin-empty" id="eq-all-empty" hidden>Henüz hiçbir faaliyette ekipman verilmemiş.</p>
+    </div>
+  </section>
+
+  <section class="g-card p-card">
+    <div class="g-photos-head"><h2>İade edilmemiş ekipman <span class="side-count g-count" id="eq-out-count"></span></h2></div>
+    <div class="admin-table-wrap p-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Faaliyet</th><th>Kişi</th><th>Ekipman</th><th>Adet</th><th class="t-actions">İşlem</th></tr></thead>
+        <tbody id="eq-out"></tbody>
+      </table>
+    </div>
+    <p class="admin-empty" id="eq-out-empty" hidden>Dışarıda ekipman yok; verilenlerin hepsi iade edilmiş.</p>
+  </section>
+  </div>
+
+  <template id="eq-item-tpl">
+    <div class="p-slot eq-item">
+      <span class="p-no"></span>
+      <label><span class="visually-hidden">Ekipman adı</span><input type="text" data-f="name" maxlength="80" placeholder="örn. Kask"></label>
+      <label><span class="visually-hidden">Toplam adet</span><input type="number" data-f="total" min="0" max="100000" step="1" value="1"></label>
+      <span class="eq-num" data-f="out"></span>
+      <span class="eq-num" data-f="free"></span>
+      <label><span class="visually-hidden">Not</span><input type="text" data-f="note" maxlength="200" placeholder="Not (beden, marka…)"></label>
+      <button type="button" class="contact-remove p-remove" title="Ekipmanı sil" aria-label="Ekipmanı sil">×</button>
+    </div>
+  </template>
+  <template id="eq-loan-tpl">
+    <div class="p-slot eq-loan">
+      <span class="p-no"></span>
+      <label><span class="visually-hidden">Kişi</span><input type="text" data-f="person" maxlength="80" list="eq-people" placeholder="Ad Soyad"></label>
+      <label><span class="visually-hidden">Ekipman</span><select data-f="item"></select></label>
+      <label><span class="visually-hidden">Adet</span><input type="number" data-f="qty" min="1" max="1000" step="1" value="1"></label>
+      <label class="eq-check" title="İade edildi"><input type="checkbox" data-f="returned"><span class="visually-hidden">İade edildi</span></label>
+      <label><span class="visually-hidden">Not</span><input type="text" data-f="note" maxlength="200" placeholder="Not"></label>
+      <button type="button" class="contact-remove p-remove" title="Satırı sil" aria-label="Satırı sil">×</button>
+    </div>
+  </template>
+</div>

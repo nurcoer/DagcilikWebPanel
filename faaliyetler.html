@@ -12,9 +12,9 @@
 <body data-title-key="events.pageTitle">
   <header class="site-header">
     <nav class="nav container">
-      <a href="index.html" class="logo" aria-label="Dağcılık">
+      <a href="index.html" class="logo" aria-label="Manisa Dağcılık">
         <img src="img/logo.png" alt="" width="48" height="48">
-        <span data-i18n="brand">Dağcılık</span>
+        <span data-i18n="brand">Manisa Dağcılık</span>
       </a>
       <button class="menu-toggle" aria-expanded="false" aria-controls="nav-links" data-i18n-aria="menu">☰</button>
       <ul class="nav-links" id="nav-links">
@@ -116,7 +116,7 @@
       <p class="event-empty" id="event-empty" data-i18n="events.empty" hidden></p>
     </section>
 
-    <!-- Activity details: filled by js/events.js when a card is clicked -->
+    <!-- Activity details: filled by js/pages/events.js when a card is clicked -->
     <dialog class="event-dialog" id="event-dialog" aria-labelledby="event-dialog-title">
       <button type="button" class="event-dialog-close" data-i18n-aria="events.close">&times;</button>
       <div class="event-dialog-content"></div>
@@ -126,13 +126,13 @@
   <footer class="site-footer">
     <div class="container">
       <img class="footer-logo" src="img/logo.png" alt="" width="72" height="72">
-      <p>© <span id="year"></span> <span data-i18n="brand">Dağcılık</span>. <span data-i18n="footer.rights">Tüm hakları saklıdır.</span></p>
+      <p>© <span id="year"></span> <span data-i18n="brand">Manisa Dağcılık</span>. <span data-i18n="footer.rights">Tüm hakları saklıdır.</span></p>
     </div>
   </footer>
 
-  <script src="js/i18n.js"></script>
+  <script src="js/common/i18n.js"></script>
   <script src="js/events-data.js"></script>
-  <script src="js/events.js"></script>
-  <script src="js/main.js"></script>
+  <script src="js/pages/events.js"></script>
+  <script src="js/common/main.js"></script>
 </body>
 </html>

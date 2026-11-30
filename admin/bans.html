@@ -1,0 +1,32 @@
+<!-- Blocked IPs: fail2ban + the site's own limits (js/admin/bans.js) -->
+<div id="bans-area" hidden>
+  <div class="admin-head">
+    <div>
+      <h1>Engellenen IP'ler</h1>
+      <p class="hint">Sunucudaki fail2ban'ın engellediği IP adresleri ve sitenin kendi geçici engelleri (hatalı giriş, form ve yükleme sınırları). Yanlışlıkla engellenen birinin engelini buradan kaldırabilirsiniz.</p>
+    </div>
+    <button type="button" class="admin-secondary" id="b-refresh">↻ Yenile</button>
+  </div>
+  <p class="form-status" id="b-status" role="status" aria-live="polite"></p>
+  <div class="r-filters b-filters">
+    <label><span>IP ara</span><input type="search" id="b-search" placeholder="örn. 192.168."></label>
+  </div>
+
+  <section class="b-section">
+    <h2>fail2ban</h2>
+    <p class="u-warn" id="b-f2b-error" hidden></p>
+    <div id="b-jails"></div>
+  </section>
+
+  <section class="b-section">
+    <h2>Sitenin kendi engelleri</h2>
+    <p class="hint">Bu engeller sunucu belleğinde tutulur ve süreleri dolunca kendiliğinden kalkar; sunucu yeniden başlatılınca hepsi silinir.</p>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>IP adresi</th><th>Neden</th><th>Deneme</th><th>Bitiş</th><th class="t-actions">İşlem</th></tr></thead>
+        <tbody id="b-app-rows"></tbody>
+      </table>
+    </div>
+    <p class="admin-empty" id="b-app-empty" hidden>Şu an sitenin engellediği IP yok.</p>
+  </section>
+</div>

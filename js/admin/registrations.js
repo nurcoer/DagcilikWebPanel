@@ -23,14 +23,14 @@
     if ((((odd * 7 - even) % 10) + 10) % 10 !== d[9]) return false;
     return d.slice(0, 10).reduce((a, b) => a + b, 0) % 10 === d[10];
   }
-  // T.C. and phone are deleted by the server once the activity date has passed
+  // The server deletes phone, e-mail and T.C. once the activity date has passed (they come back on the
+  // earlier registrations while the same person is registered for an activity still ahead).
   const piiGone = (r) => {
     const s = document.createElement("span");
     s.textContent = r.piiRemovedAt ? "silindi" : "—";
-    if (r.piiRemovedAt) s.title = "Faaliyet tarihi geçtiği için telefon ve T.C. silindi";
+    if (r.piiRemovedAt) s.title = "Faaliyet tarihi geçtiği için telefon, e-posta ve T.C. silindi";
     return s;
   };
-  const phoneKey = (p) => (p || "").replace(/\D/g, "").slice(-10);
   const badge = () => document.dispatchEvent(new CustomEvent("admincount", { detail: { section: "registrations", count: regs.length } }));
 
   // Quiet fetch: when not logged in, admin.js already sends the user to login.html
@@ -86,14 +86,17 @@
       .sort((a, b) => b.at.localeCompare(a.at));
   }
 
-  // People: grouped by phone (or e-mail), with every activity they registered for
+  // People: one person = the same phone AND e-mail, with every activity they registered for. The server
+  // sends "personKey", derived from the phone / e-mail hashes (also there after the phone and e-mail were
+  // deleted): the grouping matches on that, never on the plain fields.
   function people(list) {
     const map = new Map();
     list.forEach((r) => {
-      const key = phoneKey(r.phone) || r.email;
+      const key = r.personKey || r.id;
       if (!map.has(key)) map.set(key, { name: r.name, phone: r.phone, email: r.email, tc: r.tc, license: r.license, items: [] });
       const p = map.get(key);
-      if (r.at > (p.last || "")) { p.name = r.name; p.email = r.email; p.last = r.at; }
+      if (r.at > (p.last || "")) { p.name = r.name; p.last = r.at; }
+      if (r.email && !p.email) p.email = r.email;
       if (r.tc) p.tc = r.tc;
       if (r.phone && !p.phone) p.phone = r.phone;
       if (r.license) p.license = r.license;
@@ -155,7 +158,7 @@
         cb.checked = selected.has(r.id);
         cb.addEventListener("change", () => { if (cb.checked) selected.add(r.id); else selected.delete(r.id); toolbar(list); });
         td[1].querySelector("strong").textContent = r.name;
-        td[1].querySelector("small").textContent = r.email;
+        td[1].querySelector("small").textContent = r.email || (r.piiRemovedAt ? "e-posta silindi" : "");
         const a = td[2].firstElementChild;
         if (r.phone) {
           a.textContent = r.phone;
@@ -189,7 +192,7 @@
         tr.querySelector("strong").textContent = p.name;
         tr.querySelector("small").textContent = [p.tc ? "T.C. " + maskTc(p.tc) : "", p.license ? "Lisans " + p.license : ""].filter(Boolean).join(" · ");
         tr.children[1].textContent = p.phone || "silindi";
-        tr.children[2].textContent = p.email;
+        tr.children[2].textContent = p.email || "silindi";
         tr.querySelector(".st").textContent = p.items.length;
         const ul = tr.querySelector("ul");
         p.items.slice().sort((a, b) => (eventById(b.event) || {}).date > (eventById(a.event) || {}).date ? 1 : -1).forEach((r) => {

@@ -13,7 +13,7 @@
   const t = (key) => translations[currentLang][key] ?? translations.tr[key] ?? key;
 
   // Home page sections edited in the admin panel (js/content-data.js: homeHero, homeAbout, safety,
-  // basicGear). When a section has no record the built-in texts (js/i18n.js) stay.
+  // basicGear). When a section has no record the built-in texts (js/common/i18n.js) stay.
   const site = typeof siteContent !== "undefined" ? siteContent : {};
   const L = (o) => (o && (o[currentLang] || o.tr)) || "";
   const LP = (o) => (o ? (o[currentLang] && o[currentLang].length ? o[currentLang] : o.tr || []) : []);
@@ -103,7 +103,7 @@
     if (formStatus) formStatus.textContent = "";
     renderPeaks();
     renderHome();
-    // Page scripts (e.g. js/events.js) re-render on this event
+    // Page scripts (e.g. js/pages/events.js) re-render on this event
     document.dispatchEvent(new CustomEvent("langchange", { detail: { lang, t } }));
   }
 

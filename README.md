@@ -17,15 +17,15 @@ Herkese açık sayfalar tamamen statiktir; herhangi bir statik sunucuda çalış
   - **Kayıtlarım (`kayitlarim.html`, menü: Giriş Yap → Kayıtlarım):**
     - Katılımcı telefon numarası ve e-postasıyla kayıtlı olduğu tüm faaliyetleri görür, henüz gerçekleşmemiş olanlardaki kaydını iptal eder.
     - Yalnızca kişinin kendi girdiği bilgiler gösterilir; T.C. numarası gösterilmez.
-    - Faaliyet günü geçince telefon numarası silindiği için geçmiş faaliyetler bu listede görünmez.
-  - **Kaydını iptal etme:** Katılımcı, kayıt sayfasındaki "Kaydınızı iptal etmek mi istiyorsunuz?" bölümünden kendini katılımcı listesinden çıkarabilir. Telefon numarası ve kayıtta kullandığı e-posta aynı kayıtla eşleşmelidir, böylece başkası sadece telefon numarasıyla birinin kaydını silemez. İptal faaliyet gününe kadar yapılabilir ve yer yeniden açılır. E-posta ayarı varsa kişiye iptal onayı gönderilir.
+    - Kayıtlar telefon ve e-postanın özetleriyle (hash) bulunduğu için, faaliyetten sonra telefon ve e-posta silinse de geçmiş faaliyetler listede "Gerçekleşti" olarak görünür.
+  - **Kaydını iptal etme:** Katılımcı, kayıt sayfasındaki "Kaydınızı iptal etmek mi istiyorsunuz?" bölümünden kendini katılımcı listesinden çıkarabilir. Telefon numarası ve kayıtta kullandığı e-posta aynı kayıtla eşleşmelidir, böylece başkası sadece telefon numarasıyla birinin kaydını silemez. İptal faaliyet gününe kadar yapılabilir; kayıt (telefon, e-posta ve T.C. ile birlikte) silinir ve yer yeniden açılır. E-posta ayarı varsa kişiye iptal onayı gönderilir.
 - **İçerik sayfaları:** Yönetim, Denetim ve Teknik kurulları; Haberler; Blog (Film, Yazılar, Ekipman, Raporlar); Kurumsal sayfalar (Bilgilendirme, Tüzük, Hakkımızda, Üyelik, Lisans, Ön Lisans, KVKK).
 - **İndirilebilir belgeler:** KVKK, Tüzük, Lisans ve Ön Lisans sayfalarının her bölümüne panelden dosya eklenebilir (PDF, Word, OpenOffice, JPG/PNG; en fazla 20 MB). Dosya sayfada "Dosyayı indir" düğmesiyle görünür ve `dosyalar/kurumsal/` klasöründe herkese açık durur.
 - **Galeri:** Her faaliyetin bir albümü vardır; en son faaliyet en üstte listelenir. Fotoğraflar büyük görünümde açılır, ok tuşları ve kaydırma ile gezilir, indirilebilir.
 - **QR ile fotoğraf yükleme:** Katılımcılar QR kodu okutup fotoğraflarını yükler.
   - Fotoğraflar tarayıcıda küçültülür ve EXIF/GPS bilgileri silinir.
   - Yönetici onaylamadan yayınlanmaz.
-  - Faaliyetten **1 hafta sonra** yükleme kapanır ve **onaylanmamış fotoğraflar otomatik silinir**. Kontrol sunucu açılırken ve saatte bir yapılır. Panelde kaç gün kaldığı gösterilir.
+  - Faaliyetten **1 hafta sonra** yükleme kapanır ve **onaylanmamış fotoğraflar otomatik silinir**. Kontrol sunucu açılırken ve 10 dakikada bir yapılır. Panelde kaç gün kaldığı gösterilir.
 - **İletişim formu:** Gelen mesajlar panelde listelenir ve kulübün e-posta adresine gönderilir.
 - Mobil uyumlu tasarım, sosyal medya bağlantıları.
 
@@ -46,11 +46,11 @@ Herkese açık sayfalar tamamen statiktir; herhangi bir statik sunucuda çalış
   - Kayıtlar Excel için CSV olarak indirilebilir.
   - Yönetici kendisi katılımcı ekleyebilir.
   - "Form dışı" katılımcı satırları düzenlenebilir: kişiler kurullardan seçilir ya da elle yazılır.
-- **Ekipman** (yalnızca panelde görünür, `data/equipment.json` içinde saklanır)
-  - Ekipman listesinde her ekipmanın adı, toplam adedi ve notu tutulur (örn. Kask, 5 adet). Dışarıdaki ve mevcut adet de gösterilir.
-  - Faaliyete göre kime hangi ekipmanın kaç adet verildiği girilir. Kişi, faaliyetin katılımcılarından seçilebilir ya da elle yazılabilir. İade edilen ekipman işaretlenir.
+- **Ekipmanlar** menüsü (yalnızca panelde görünür, `data/equipment.json` içinde saklanır)
+  - **Ekipman Listesi:** ekipman tanımlanır ya da silinir; her ekipmanın adı, toplam adedi ve notu tutulur (örn. Kask, 5 adet). Dışarıdaki ve mevcut adet de gösterilir.
+  - **Ekipman Dağılımı:** faaliyete göre kime hangi ekipmanın kaç adet verildiği girilir. Kişi, faaliyetin katılımcılarından seçilebilir ya da elle yazılabilir. İade edilen ekipman işaretlenir. "Tüm faaliyetler" seçilince bütün faaliyetlerde verilen ekipmanlar tek tabloda görünür.
   - Stok aşılırsa uyarı çıkar. İade edilmemiş ekipmanlar tüm faaliyetler için tek listede görünür.
-  - Faaliyet satırındaki kask simgesi o faaliyetin ekipman listesini açar.
+  - Faaliyet satırındaki kask simgesi Ekipman Dağılımı sayfasında o faaliyeti açar.
 - **Galeri:** QR kodu oluşturma (PNG, bağlantı, WhatsApp), onay bekleyen fotoğraflar (menüde kırmızı sayaç), fotoğraf ekleme ve silme.
 - **Mesajlar:** İletişim formundan gelen mesajlar ve deneme e-postası gönderme.
 - **Dosyalar**
@@ -63,11 +63,15 @@ Herkese açık sayfalar tamamen statiktir; herhangi bir statik sunucuda çalış
 - Parolalar scrypt ile saklanır. Oturum çerezleri `HttpOnly` ve `SameSite=Strict`'tir.
 - Aynı köken (same-origin) denetimi ve giriş denemesi sınırı vardır.
 - Katılımcıların **T.C. kimlik numaraları diskte AES-256-GCM ile şifrelenir.** Bunun için Node.js'in yerleşik `crypto` modülü kullanılır. Anahtar ilk kullanımda `data/secret.key` dosyasına yazılır ya da `TC_KEY` ortam değişkeninden okunur. ⚠️ Anahtar kaybolursa T.C. numaraları geri alınamaz, bu dosyayı ayrıca yedekleyin.
+- **Telefon ve e-posta özetleri (hash):** Her kayıtta telefon ve e-postanın yanında `phoneHash` ve `emailHash` alanları tutulur (aynı anahtarla HMAC-SHA256; özetten numara ya da adres geri elde edilemez). Form dışı katılımcılarda yalnızca `phoneHash` vardır. Bu alanlar panele gönderilmez ve hiçbir ekranda görünmez.
+  - Katılımcı **aynı telefon ve aynı e-posta** ile tanınır. Kayıtlarım, kayıt iptali, aynı kişinin aynı faaliyete iki kez kaydolmasının engellenmesi ve paneldeki **Kişiler** görünümü yalnızca bu özetlerle eşleştirir. Kişiler görünümü, sunucunun özetlerden türettiği `personKey` ile gruplar.
+  - ⚠️ Özetler de `data/secret.key` ile üretilir: anahtar değişirse eski katılımcılar tanınmaz.
 - **Yönetim Kurulu, Denetim Kurulu ve Teknik Birim** üyelerinin telefon ve e-posta bilgileri de `js/content-data.js` içinde aynı anahtarla şifreli tutulur (`enc:v1:…`), böylece GitHub'a ve yedeklere şifreli gider. Sunucu bu bilgileri çözerek panele (`/api/content`) ve herkese açık sayfaya (`/api/people-contacts`) şifresiz verir. Site sunucusuz (yalnızca statik) yayınlanırsa bu bilgiler sayfada görünmez.
-- **Faaliyet tarihi geçince** o faaliyetin tüm katılımcılarının (form kayıtları ve form dışı satırlar) **T.C. ve telefon bilgileri otomatik silinir.** Ad ve e-posta kalır. Kontrol sunucu açılırken ve ardından saatte bir yapılır. Silinmiş faaliyetlerin kayıtları da aynı şekilde temizlenir.
+- **Faaliyet tarihi geçince** o faaliyetin kayıtlarındaki **telefon, e-posta ve T.C. numarası otomatik silinir** (form dışı katılımcılarda telefon). Ad ve özetler (`phoneHash`, `emailHash`) kalır; panelde bu alanlar "silindi" görünür. Kontrol sunucu açılırken, 10 dakikada bir, her kayıt/iptal sonrasında ve faaliyetler kaydedildiğinde (tarih geçmişe alınırsa ya da faaliyet silinirse) hemen yapılır. Silinmiş faaliyetlerin kayıtları da aynı şekilde temizlenir.
+  - **Yeniden kaydolan katılımcı:** Aynı telefon ve e-postayla yeni bir faaliyete kaydolan kişi özetlerden tanınır. Eski kayıtlarına telefon ve e-posta yeniden yazılır ve yeni faaliyet bitene kadar dolu kalır. Faaliyet bitince ya da kişi kaydını iptal edince yeniden silinir. T.C. numarası eski kayıtlara geri yazılmaz.
 - Kişisel veriler (kayıtlar, mesajlar, dosyalar) `data/` klasöründe tutulur. Bu klasör hiçbir zaman herkese açık sunulmaz ve git'e eklenmez.
 - Yüklenen dosyaların içeriği uzantısıyla karşılaştırılır. HTML ve SVG yüklemeleri reddedilir.
-- **Sunulan dosyalar izin listesiyle belirlenir:** yalnızca kök klasördeki `.html` sayfaları ve `css/`, `js/`, `img/`, `dosyalar/` klasörleri sunulur. `data/`, `server.js`, `notlar/`, README, başlatma betiği vb. hiçbir zaman sunulmaz. Yol geçme (`../`, `%2e%2e`, `\`) denemeleri reddedilir.
+- **Sunulan dosyalar izin listesiyle belirlenir:** yalnızca kök klasördeki `.html` sayfaları ve `css/`, `js/`, `img/`, `dosyalar/`, `admin/` (panel bölümlerinin HTML'i, veri içermez) klasörleri sunulur. `data/`, `server.js`, `server/`, `notlar/`, README, başlatma betiği vb. hiçbir zaman sunulmaz. Yol geçme (`../`, `%2e%2e`, `\`) denemeleri reddedilir.
 - **Sayfalarda güvenlik başlıkları vardır:**
   - Content-Security-Policy: yalnızca sitenin kendi betikleri çalışır, satır içi betik yoktur.
   - `X-Frame-Options: DENY` ve `frame-ancestors 'none'`: sayfalar başka sitelerde çerçeve içinde açılamaz (clickjacking koruması).
@@ -157,38 +161,67 @@ E-posta hesabı panelden yönetilir: **E-posta Ayarları** bölümü.
 
 ### Yalnızca statik yayın
 
-Herkese açık sayfalar sunucu olmadan da çalışır. Klasör (`data/` ve `server.js` hariç) herhangi bir statik sunucuya yüklenebilir. Ancak bu durumda kayıt formu, QR ile fotoğraf yükleme ve iletişim formu çalışmaz.
+Herkese açık sayfalar sunucu olmadan da çalışır. Klasör (`data/`, `server.js` ve `server/` hariç) herhangi bir statik sunucuya yüklenebilir. Ancak bu durumda kayıt formu, QR ile fotoğraf yükleme ve iletişim formu çalışmaz.
 
 ---
 
 ## 📁 Proje yapısı
 
 ```
-index.html            Ana sayfa
-faaliyetler.html      Faaliyet kartları ve detay penceresi
-kayit.html            Faaliyet katılım formu
-icerik.html           Kurullar, haberler, blog, kurumsal sayfalar
-galeri.html           Faaliyet albümleri
-yukle.html            QR ile fotoğraf yükleme
-login.html, admin.html  Yönetim paneli
-server.js             Statik sunucu + yönetim API'si (bağımlılık yok)
+index.html                 Ana sayfa
+faaliyetler.html           Faaliyet kartları ve detay penceresi
+kayit.html, kayitlarim.html  Faaliyet katılım formu, katılımcının kendi kayıtları
+icerik.html                Kurullar, haberler, blog, kurumsal sayfalar
+galeri.html, yukle.html    Faaliyet albümleri, QR ile fotoğraf yükleme
+login.html                 Yönetim paneli girişi
+admin.html                 Yönetim paneli (iskelet: menü + bölümleri yükler)
+server.js                  Sunucuyu başlatır (kod server/ klasöründe)
 
-css/style.css         Tüm stiller
-js/i18n.js            Çeviriler (tr, en)
-js/main.js            Dil değişimi, menü, iletişim formu
-js/content-schema.js  Bölüm/alan tanımları (panel ve sunucu ortak kullanır)
-js/events-data.js     Faaliyet verileri       ┐
-js/content-data.js    Diğer bölümlerin verisi ├ panel tarafından yazılır
-js/gallery-data.js    Yayınlanan fotoğraflar  ┘
-js/admin*.js          Panel modülleri
-js/vendor/qrcode.js   QR kütüphanesi
-data/                 Özel veriler (git'e girmez)
+admin/                     Panel bölümlerinin HTML'i, her bölüm ayrı dosya
+  events.html                Faaliyetler      registrations.html  Katılımcılar
+  equipment.html             Ekipmanlar       messages.html       Mesajlar
+  files.html                 Dosyalar         gallery.html        Galeri
+  mail.html                  E-posta Ayarları bans.html           Engellenen IP'ler
+  admins.html                Yöneticiler      content.html        Diğer bölümler (şemadan)
+
+css/style.css              Tüm stiller
+js/
+  common/                  Her sayfada ortak: i18n.js (çeviriler), main.js (dil, menü,
+                           iletişim formu), image-resize.js (fotoğraf küçültme)
+  pages/                   Sayfa betikleri: events.js (faaliyetler.html), register.js (kayit.html),
+                           my-registrations.js, content.js (icerik.html), gallery.js,
+                           upload.js (yukle.html), login.js
+  admin/                   Panel betikleri, admin/*.html bölümleriyle aynı adlarla;
+                           loader.js bölümleri ve betikleri yükler
+  vendor/qrcode.js         QR kütüphanesi
+  content-schema.js        Bölüm/alan tanımları (panel ve sunucu ortak kullanır)
+  events-data.js           Faaliyet verileri       ┐
+  content-data.js          Diğer bölümlerin verisi ├ panel tarafından yazılır
+  gallery-data.js          Yayınlanan fotoğraflar  ┘
+
+server/                    Sunucu (bağımlılık yok, hiçbir zaman dışarıya sunulmaz)
+  app.js                   HTTP sunucusu, açılış görevleri, saatlik temizlik
+  router.js                Hangi /api/… adresine hangi modülün cevap verdiği
+  static.js                Sayfa ve dosyaların sunulması (izin listesi)
+  config.js, cli.js        Ayarlar (ortam değişkenleri), komut satırı (--set-mail)
+  lib/                     Ortak yardımcılar: http, doğrulama, dosya yazma/yedek,
+                           şifreleme, hız sınırları, SMTP istemcisi
+  auth/                    Hesaplar, oturumlar, giriş (e-posta kodu), Yöneticiler,
+                           kurul üyelerinin panel erişimi
+  modules/                 Panel bölümlerinin API'si: events (Faaliyetler), registrations
+                           (kayıt formu, Kayıtlarım, Katılımcılar), participants (form dışı
+                           katılımcılar), equipment, gallery, content, uploads, files,
+                           messages, mail, bans
+
+data/                      Özel veriler (git'e girmez)
 ```
 
 Yeni bir bölüm ya da alan eklemek için `js/content-schema.js` dosyasını düzenlemek yeterlidir. Panel formları da sunucu tarafındaki doğrulama da bu dosyayı okur.
 
+Kendi ekranı olan yeni bir panel bölümü için: `admin/<ad>.html` (HTML), `js/admin/<ad>.js` (panel betiği) ve gerekiyorsa `server/modules/<ad>.js` (API) ekleyin; bölümü `js/admin/loader.js`, `js/content-schema.js` (`ADMIN_MENU`), `js/admin/content.js` (`CUSTOM` ve alanın gösterilmesi) ve `server/router.js` listelerine yazın.
+
 ### Yeni çeviri eklemek
-1. Anahtarı `js/i18n.js` içinde hem `tr` hem `en` altına ekleyin.
+1. Anahtarı `js/common/i18n.js` içinde hem `tr` hem `en` altına ekleyin.
 2. HTML'de kullanın: `<p data-i18n="anahtar.adi">Türkçe metin</p>`
 
 ---
